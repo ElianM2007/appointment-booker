@@ -84,6 +84,22 @@ export function generateSlots({ business, service, dateISO, bookings, now = new 
   return slots;
 }
 
+/**
+ * The first date after `fromISO` (inside the booking window) that still has
+ * at least one open time for this service, or null if there is none.
+ * Used to help a customer who picked a closed or fully booked day.
+ */
+export function findNextOpenDate({ business, service, fromISO, bookings, now = new Date() }) {
+  const start = parseISODate(fromISO);
+  if (!start || !service) return null;
+  const { max } = bookingWindow(business, now);
+  for (let date = addDays(start, 1); toISODate(date) <= max; date = addDays(date, 1)) {
+    const dateISO = toISODate(date);
+    if (generateSlots({ business, service, dateISO, bookings, now }).length > 0) return dateISO;
+  }
+  return null;
+}
+
 /** 570 -> "9:30 AM" in the visitor's locale. */
 export function formatTime(minutes) {
   const date = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60);

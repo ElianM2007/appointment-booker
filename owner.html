@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>Owner dashboard | Booker</title>
+  <title>Owner workspace | Northside Studio</title>
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
@@ -15,46 +15,55 @@
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header class="site-header">
-    <p class="brand"><a href="index.html" data-business-name>Booker</a></p>
-    <nav aria-label="Main">
-      <ul class="nav-list">
-        <li><a href="index.html">Book</a></li>
-        <li><a href="owner.html" aria-current="page">Owner</a></li>
+  <header class="owner-bar bleed">
+    <a class="wordmark wordmark--small" href="index.html">
+      <span class="wordmark__name">Northside</span>
+      <span class="wordmark__studio">Studio</span>
+    </a>
+    <p class="owner-bar__label">Owner workspace</p>
+    <nav class="owner-bar__nav" aria-label="Owner">
+      <ul>
+        <li><a href="index.html">View booking site</a></li>
       </ul>
     </nav>
   </header>
 
-  <main id="main" class="page" tabindex="-1">
-    <h1 id="page-title">Owner dashboard</h1>
+  <main id="main" class="owner bleed" tabindex="-1">
+    <header class="owner__head">
+      <h1 class="owner__title">Schedule</h1>
+      <p id="today-label" class="owner__date"></p>
+      <button id="lock-button" class="button owner__lock" type="button" data-action="lock" hidden>Lock</button>
+    </header>
+
     <p id="owner-status" class="status" role="status" aria-live="polite"></p>
 
     <!-- First visit: create a passcode -->
-    <section id="setup-panel" class="card narrow" aria-labelledby="setup-title" hidden>
-      <h2 id="setup-title">Set your owner passcode</h2>
+    <section id="setup-panel" class="panel" aria-labelledby="setup-title" hidden>
+      <h2 id="setup-title" class="panel__title">Set your owner passcode</h2>
       <p>Customer details are encrypted with this passcode. There is no way to recover it, so write it down somewhere safe.</p>
       <form id="setup-form" class="stack" novalidate>
         <section class="field">
-          <label for="setup-passcode">New passcode</label>
-          <input id="setup-passcode" name="passcode" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-hint setup-error">
+          <label class="field__label" for="setup-passcode">New passcode</label>
+          <input id="setup-passcode" class="input" name="passcode" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-hint setup-error">
           <p id="setup-hint" class="hint">At least 8 characters.</p>
         </section>
         <section class="field">
-          <label for="setup-confirm">Confirm passcode</label>
-          <input id="setup-confirm" name="confirm" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-error">
+          <label class="field__label" for="setup-confirm">Confirm passcode</label>
+          <input id="setup-confirm" class="input" name="confirm" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-error">
         </section>
         <p id="setup-error" class="field-error" role="alert" hidden></p>
         <button class="button button--primary" type="submit">Create passcode</button>
       </form>
     </section>
 
-    <!-- Returning visit: unlock -->
-    <section id="unlock-panel" class="card narrow" aria-labelledby="unlock-title" hidden>
-      <h2 id="unlock-title">Unlock bookings</h2>
+    <!-- Returning visit: unlock. Nothing about customers is shown here. -->
+    <section id="unlock-panel" class="panel" aria-labelledby="unlock-title" hidden>
+      <h2 id="unlock-title" class="panel__title">Unlock the schedule</h2>
+      <p class="hint">Customer names and contact details stay encrypted until you unlock.</p>
       <form id="unlock-form" class="stack" novalidate>
         <section class="field">
-          <label for="unlock-passcode">Passcode</label>
-          <input id="unlock-passcode" name="passcode" type="password" autocomplete="current-password" required aria-describedby="unlock-error">
+          <label class="field__label" for="unlock-passcode">Passcode</label>
+          <input id="unlock-passcode" class="input" name="passcode" type="password" autocomplete="current-password" required aria-describedby="unlock-error">
         </section>
         <p id="unlock-error" class="field-error" role="alert" hidden></p>
         <button id="unlock-button" class="button button--primary" type="submit">Unlock</button>
@@ -62,39 +71,36 @@
       <p class="hint">Forgot it? <button class="link-button" type="button" data-action="reset">Erase all booking data on this device</button></p>
     </section>
 
-    <!-- Unlocked: the dashboard -->
-    <section id="dashboard" class="stack" aria-labelledby="dashboard-title" hidden>
-      <header class="toolbar">
-        <h2 id="dashboard-title" tabindex="-1">Bookings</h2>
-        <section class="toolbar__controls" aria-label="Booking filters">
-          <label for="filter">Show</label>
-          <select id="filter" name="filter">
-            <option value="upcoming">Upcoming</option>
-            <option value="today">Today</option>
-            <option value="past">Past</option>
-            <option value="all">All</option>
-          </select>
-          <button class="button" type="button" data-action="lock">Lock</button>
+    <!-- Unlocked: the workspace -->
+    <section id="dashboard" class="dashboard" aria-labelledby="next-title" hidden>
+      <section class="dashboard__top" aria-label="Today at a glance">
+        <section class="next" aria-labelledby="next-title">
+          <h2 id="next-title" class="next__title" tabindex="-1">Next appointment</h2>
+          <section id="next-body" class="next__body"></section>
         </section>
-      </header>
+        <ul id="stats" class="stats" aria-label="Booking totals"></ul>
+      </section>
 
-      <ul id="stats" class="stats" aria-label="Summary"></ul>
-
-      <table id="booking-table" class="booking-table">
-        <caption id="table-caption">Upcoming bookings</caption>
-        <thead>
-          <tr>
-            <th scope="col">When</th>
-            <th scope="col">Service</th>
-            <th scope="col">Customer</th>
-            <th scope="col">Contact</th>
-            <th scope="col">Note</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody id="booking-rows"></tbody>
-      </table>
-      <p id="empty-message" class="empty" hidden>No bookings to show.</p>
+      <section class="agenda" aria-labelledby="agenda-title">
+        <header class="agenda__head">
+          <h2 id="agenda-title">Upcoming appointments</h2>
+          <p class="agenda__filter">
+            <label for="filter">Show</label>
+            <select id="filter" class="select" name="filter">
+              <option value="upcoming">Upcoming</option>
+              <option value="today">Today</option>
+              <option value="past">Past</option>
+              <option value="all">All</option>
+            </select>
+          </p>
+        </header>
+        <section id="agenda-days" class="agenda__days" aria-label="Appointments by day"></section>
+        <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
+          <h3 id="empty-title" class="empty-state__title"></h3>
+          <p id="empty-text" class="empty-state__text"></p>
+          <p id="empty-action"></p>
+        </section>
+      </section>
     </section>
 
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
@@ -109,8 +115,8 @@
     </dialog>
   </main>
 
-  <footer class="site-footer">
-    <p>Bookings are stored only in this browser. Locking clears the decrypted details from memory.</p>
+  <footer class="owner-footer bleed">
+    <p>Class demo: bookings are stored only in this browser. Locking clears decrypted customer details from the page and from memory.</p>
   </footer>
 </body>
 </html>

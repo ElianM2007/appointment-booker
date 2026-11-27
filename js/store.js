@@ -47,6 +47,7 @@ function isBooking(booking) {
     /^\d{4}-\d{2}-\d{2}$/.test(booking.date) &&
     Number.isInteger(booking.start) &&
     Number.isInteger(booking.end) &&
+    booking.start >= 0 && booking.end <= 24 * 60 && // inside one day
     booking.start < booking.end &&
     isString(booking.createdAt) &&
     isSealed(booking.sealed),

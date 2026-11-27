@@ -7,10 +7,13 @@
 
 export const LIMITS = Object.freeze({ name: 80, email: 254, phone: 20, note: 300 });
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// No spaces, and no characters that only make sense in markup (< > " ' `).
+const EMAIL = /^[^\s@<>"'`]+@[^\s@<>"'`]+\.[^\s@<>"'`]{2,}$/;
 const PHONE = /^\+?[\d\s().-]{7,20}$/;
 // Control characters (except tab/newline in the note) have no business in a booking.
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+// Bidirectional overrides (U+202A-202E, U+2066-2069) are blocked too: they can make
+// a name display differently from what it really is on the owner's screen.
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/;
 
 /** Trim and normalise the raw form values. */
 export function cleanDetails(formData) {
@@ -28,7 +31,8 @@ export function validateDetails({ name, email, phone, note }) {
   const errors = {};
 
   if (name.length < 2) errors.name = 'Enter your name.';
-  else if (name.length > LIMITS.name || CONTROL.test(name)) errors.name = `Use up to ${LIMITS.name} letters for your name.`;
+  else if (name.length > LIMITS.name) errors.name = `Use up to ${LIMITS.name} letters for your name.`;
+  else if (CONTROL.test(name)) errors.name = 'Your name contains characters we can’t accept.';
 
   if (!email) errors.email = 'Enter your email address.';
   else if (email.length > LIMITS.email || !EMAIL.test(email)) errors.email = 'Enter an email address like name@example.com.';

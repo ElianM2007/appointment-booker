@@ -1,10 +1,10 @@
-# Booker: small-business appointment booking
+# Northside Studio: appointment booking
 
-A zero-framework appointment booker for a small local business (barber, salon,
-tutor, repair shop). Customers pick a service and an open time; the owner sees
-and manages bookings on a passcode-protected dashboard.
+A zero-framework website for an independent haircut and color studio, with two
+experiences: customers browse the service menu and book a time, and the owner runs
+the day from a passcode-protected workspace built around "What's my next appointment?"
 
-Built for COP2830 Web Development I (Fall 2026) with plain HTML5, CSS custom
+Built for COP2830 Web Development I (Fall 2026) with semantic HTML5, CSS custom
 properties and vanilla ES6+ modules. No libraries, no build step.
 
 ## Run it
@@ -12,8 +12,8 @@ properties and vanilla ES6+ modules. No libraries, no build step.
 ES modules and `fetch()` don't work from `file://`, so serve the folder:
 
 ```sh
-cd booker
-python3 -m http.server 8000
+cd "Project for Web Dev"
+python -m http.server 8000
 # open http://localhost:8000/owner.html first and set a passcode
 # then book at http://localhost:8000/
 ```
@@ -22,39 +22,36 @@ python3 -m http.server 8000
 
 ## How to use
 
-1. Open **Owner** and create a passcode (8+ characters). This makes the encryption keys.
-2. Open **Book**, choose a service, date and time, enter details, confirm.
-3. Back on **Owner**, unlock with the passcode to see and cancel bookings.
-   Open both pages in two tabs: a new booking appears on the dashboard without a refresh.
+1. Open **Owner access** (footer) and create a passcode (8+ characters). This makes the encryption keys.
+2. On the storefront, pick a service from the menu ("Book haircut") or press **Book an appointment**,
+   choose a date and time, enter details, review and confirm.
+3. Back in the owner workspace, unlock to see the next appointment, totals and the agenda.
+   **Lock** clears every decrypted detail from the page and memory.
 
 To rebrand, edit `data/business.json` (name, hours, slot length) and `data/services.json`.
+To add a hero photo, see `img/README.md`.
 
 ## How it meets the spec
 
 | Spec item | Where |
 | --- | --- |
-| Semantic HTML5, no div buttons | `index.html`, `owner.html` use `main`, `section`, `fieldset`, `table`, `dialog`, real `button`s and radio inputs |
-| WCAG 2.1 AA | Labels on all inputs, error summary with links + inline errors (`aria-invalid`, `aria-describedby`), live regions, skip link, visible focus, 44px targets, AA contrast in light and dark, reduced motion. Checked with axe-core: 0 violations. |
-| `:root` tokens, Grid, Flexbox | `css/style.css` (tokens), `css/components.css` (Grid for services, slots, stats; Flexbox for layout) |
-| Strict mode, ES6+ | ES modules (always strict) plus explicit `'use strict'` |
-| Event delegation | One `change`/`submit` listener on the booking form; one `click` listener on `main` in the dashboard |
-| Reactive DOM state | `state` object + `render()`; `storage` event keeps tabs in sync |
-| Fetch API | `js/config.js` loads `data/*.json` |
+| Semantic HTML5, no div buttons | `index.html`, `owner.html`: `header`, `nav`, `main`, `section`, `aside`, `figure`, `fieldset`/`legend`, `details`, `dialog`, real `button`s and radio inputs; no `<div>` at all |
+| WCAG 2.1 AA | Labels on all inputs, linked error summary + inline errors, live regions, skip link, focus moved to each stage heading, visible focus ring, 44px targets, measured AA contrast, selected states shown with check marks and text, reduced motion |
+| `:root` tokens, Grid, Flexbox | `css/style.css` (tokens, shared by both pages), `css/components.css` (Grid for hero, menu rows, slots, agenda; Flexbox for rows) |
+| Strict mode, ES6+, event delegation | ES modules + `'use strict'`; one `click` listener on `body` per page, one `change`/`input`/`submit` on the form, `data-action` buttons |
+| Reactive DOM state | `state` object + `render()` in `js/book.js` and `js/owner.js`; `storage` event keeps tabs in sync |
+| Fetch API | `js/config.js` loads `data/*.json` with loading, failure and **Try again** states |
 | Secure client storage | Contact details encrypted with Web Crypto (RSA-OAEP + AES-GCM, PBKDF2 600k rounds); only date/time/service are plain |
-| No `innerHTML`/`eval`, `textContent` only | `js/dom.js`; tested by booking with `<img src=x onerror=alert(1)>` as the name |
-| Strict CSP | Same meta tag on both pages: `default-src 'none'`, `script-src 'self'`, `style-src 'self'`, `require-trusted-types-for 'script'` |
+| No `innerHTML`/`eval`, `textContent` only | `js/dom.js`; Trusted Types in the CSP make HTML sinks throw |
+| Strict CSP | Same meta tag on both pages (see `docs/AUDIT-AND-TESTS.md` for header notes) |
+| Red-team audit | `docs/AUDIT-AND-TESTS.md` |
 | CLAUDE.md constitution | `CLAUDE.md` |
 
-## Security notes (for the red-team audit)
+## Known limits
 
-- **XSS:** no HTML sinks exist; Trusted Types in the CSP makes `innerHTML` throw even if one is added by mistake.
-- **Form bypass:** every submit re-runs `validate.js` and re-checks the slot against stored bookings right before saving.
-- **Local data leakage:** names, emails, phones and notes are ciphertext in localStorage. The private key is only ever in memory, non-extractable, and cleared on **Lock**.
-- **Known limits (be ready to discuss):**
-  - Everything lives in one browser. A real business needs a server so customers and owner share data.
-  - Anyone with access to the device can delete or fake bookings (they can't read existing ones).
-  - The 5-try lockout is client-side and only slows a casual guesser; the PBKDF2 cost is the real protection.
-  - A CSP in a `<meta>` tag can't set `frame-ancestors`; a real host should send the CSP as an HTTP header.
+- Everything lives in one browser. A real business needs a server so customers and owner share data.
+- No emails or texts are sent; the confirmation says so.
+- A CSP in a `<meta>` tag can't set `frame-ancestors`; a real host should send the CSP as an HTTP header.
 
 ## Turning it into a product later
 

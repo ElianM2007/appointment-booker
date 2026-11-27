@@ -1,0 +1,123 @@
+# Audit and test log: Northside Studio redesign
+
+Date: 2026-11-27. Browser: Chromium (Claude desktop app browser pane).
+Served with a local static server on test-only origins (`http://127.0.0.1:8765`, and
+`:8766` for the failure test), so test bookings never touched anyone's real saved data.
+Test owner passcode on the test origin: `northside-test`. All test data was erased afterwards.
+Screenshots are in [`screenshots/`](screenshots/).
+
+## 1. AI-assisted red-team audit (spec section 4.0)
+
+Scope: every file in `js/`, both HTML pages, and the stored data shape. Method: a static scan
+for unsafe sinks and inline code, a line-by-line review of each place user text reaches the DOM
+or storage, then live attacks in the browser.
+
+### Static scan
+
+| Check | Result |
+| --- | --- |
+| `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, string timers in `js/` | **None** (only a comment in `dom.js` mentions `innerHTML`) |
+| `style=""`, `<style>`, `on*=""`, inline `<script>` in HTML | **None** |
+| `element.style` / `setAttribute('style')` in JS | **None** |
+| CSP meta tag identical on both pages | **Yes** (one unique line) |
+| User data in `href`/`src` | **None** (contact details are shown as text, not `mailto:` links) |
+
+### Live attacks
+
+| Attack | Observed result |
+| --- | --- |
+| Booked with name `<img src=x onerror=alert(1)> Test Client` and note `<script>alert(2)</script> first visit` | Shown as literal text on the confirmation and in the owner agenda. `document.querySelectorAll('img').length` stayed `0`, no script ran. |
+| `element.innerHTML = …` and `insertAdjacentHTML(…)` from the console | **Blocked**: "This document requires 'TrustedHTML' assignment" (CSP `require-trusted-types-for 'script'`) |
+| `setTimeout('window.__x = 1')` (string code) | **Blocked**: "requires 'TrustedScript' assignment"; `__x` stayed `0` |
+| Creating an inline `<script>` and setting its text | **Blocked** by Trusted Types |
+| Form bypass: submit with empty name, bad email, letters as phone | Rejected by `validate.js` with linked error summary + inline errors, focus moved to the summary |
+| Form bypass: a time not offered (closed day, taken slot) | `validateSelection` rejects it; `addBooking` re-checks overlaps right before writing |
+| Plaintext leakage: searched all of `localStorage` for the test name, email, phone and note | **Not found**. Only `id, serviceId, date, start, end, createdAt` and the `sealed` ciphertext are stored |
+| Locked view: searched the whole DOM text (including hidden elements) after Lock | **No customer names, emails or notes**; agenda container had 0 children |
+
+### Findings fixed in this pass
+
+1. **Customer name left in the hidden cancel dialog after Lock** (`owner.js`). The dialog's text kept
+   "Haircut for <name> …". Fix: `lock()` and `onDialogClose()` now clear it.
+2. **Bidirectional override characters accepted** (`validate.js`). U+202E etc. can make a name display
+   differently in the owner view. Fix: added U+202A–202E and U+2066–2069 to the blocked set.
+3. **Email allowed markup characters** (`validate.js`). Harmless with `textContent`, but no real address
+   needs `< > " ' \``. Fix: rejected them.
+4. **Stored booking times were unbounded** (`store.js`). A tampered record could claim minute 99999.
+   Fix: `isBooking` requires `0 ≤ start < end ≤ 1440`.
+5. **Last confirmation stayed on screen after "Book another"** (`book.js`). On a shared device the next
+   customer could see the previous name. Fix: `resetBooking()` clears it. The form is also reset as soon
+   as a booking is saved, so plaintext details leave the inputs immediately.
+
+Also fixed during testing (accessibility, not security): choosing a time with the arrow keys redrew the
+time list and dropped keyboard focus to `<body>`. Now a time choice updates only the stage and summaries;
+re-tested: focus stays on the chosen radio.
+
+### Known limits (be ready to discuss)
+
+- Everything lives in one browser. A real studio needs a server so customers and owner share data.
+- Anyone with the device can delete or add bookings (they can't read existing customer details).
+- Date, time and service are plain text on purpose (needed to show availability).
+- The 5-try unlock lockout is client-side; the real protection is PBKDF2 (600,000 rounds).
+- A CSP in a `<meta>` tag can't set `frame-ancestors`; see section 3.
+
+## 2. Functional test log
+
+| Scenario | Steps | Observed |
+| --- | --- | --- |
+| Complete booking | "Book haircut" in the menu → Mon Nov 30 → 10:30 AM (arrow keys) → details → Confirm | Stage 2 opened with Haircut already selected; confirmation showed reference, service, date, time, duration, total, name; focus on "You're booked" |
+| Persists after refresh | Reloaded the page, chose Color on Nov 30 | 10:30 haircut still blocks times |
+| 90-min Color overlap | Color on Nov 30 with a haircut at 10:30–11:00 | Offered 9:00 (ends 10:30, touching is allowed), **not** 9:30, 10:00, 10:30; offered again from 11:00 to 3:30 (ends 5:00 close) |
+| Service switch clears invalid time | Haircut 4:30 PM → switch to Color | Time cleared, notice "Your earlier time, 4:30 PM, isn't open for color…", step 3 disabled |
+| Service switch keeps a valid time | Haircut 11:00 → Color | Kept 11:00 AM – 12:30 PM |
+| Back navigation | Filled details → stepper "Date & time" → back to step 3 | Name/email still filled, chosen time still checked, focus on each stage heading |
+| Closed day | Sunday Nov 29 | "We're closed on Sundays…" + button "Show Monday, November 30" which jumps and focuses the first open time |
+| Fully booked day | Sample bookings filling Sat Dec 5, 9:00–2:00 | "Saturday, December 5 is fully booked for haircut…" + "Show Monday, December 7" |
+| Past hours today | Opened late in the day | "There are no more open times today…" + next open day button |
+| Continue without a time | Step 2 → Continue | "Choose one of the available times." shown and announced, focus to the date/time controls |
+| Invalid details | Empty name, `not-an-email`, phone `abc` | Three linked errors, `aria-invalid="true"`, focus on the error summary |
+| Failed catalog load | `:8766` returns HTTP 500 for `data/services.json` | Menu: "Sorry, we couldn't load the service menu…"; booking: "needs the service menu", **Try again** button; no empty hours box or broken layout |
+| Owner unlock | Unlock with passcode | Next appointment (9:00 AM, Mon Nov 30, name, Color · 1 hr 30 min), Today 0 / Upcoming 8 / $475.00, agenda grouped by day and ordered by time |
+| Find the booking | Agenda | Test booking listed at 10:30 AM with name, email, phone, note (as text) |
+| Empty: filter "Today" | Show → Today | "Nothing booked for today", "You have 8 upcoming appointments on later days.", **View upcoming appointments** → switches filter and focuses it |
+| Empty: no bookings at all | Fresh owner setup | "No appointments yet" + "Open the booking site" |
+| Cancel (keyboard) | Focus Cancel → Enter → Tab → Enter | Dialog named the booking; after confirm: 7 bookings, Upcoming 7, revenue $455.00, status "Booking cancelled.", focus on the filter |
+| Lock | Lock button | Unlock panel, status "Locked. Customer details have been cleared…", focus on passcode, no customer text anywhere in the DOM |
+
+### Responsive and keyboard
+
+| Viewport | Horizontal overflow | Notes |
+| --- | --- | --- |
+| 375 × 812 | None (`scrollWidth` = 375; no element past the right edge) | Header CTA reads "Book" (full name kept for screen readers); summary becomes an expandable `<details>`; agenda rows stack |
+| 768 × 1024 | None | Service menu in aligned columns |
+| 1440 × 900 | None | Content width 1152px; stage left, sticky summary right |
+
+Keyboard: Tab order follows the page; time choices are a native radio group (arrow keys);
+Enter on "Continue" moves focus to the next stage heading; the date input's own month/day/year
+segments take Tab stops (native Chrome behavior). Focus ring is a 3px ink outline (16:1 on ivory).
+
+### Contrast (computed with the WCAG formula)
+
+Ink on ivory 16.0:1 · muted text 7.0:1 · burgundy text 9.2:1 · white on burgundy 10.2:1 ·
+danger text 7.3:1 · hero text on burgundy 9.3:1 · control borders 3.6:1 (≥ 3:1). All pass AA.
+
+## 3. CSP verification and hosting limitation
+
+- Both pages carry the same meta CSP: `default-src 'none'; script-src 'self'; style-src 'self';
+  img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none';
+  require-trusted-types-for 'script'; trusted-types 'none'`.
+- Enforcement was verified in the browser (section 1). No CSP violations were logged during normal use.
+- **Response headers:** `curl -I` against the local Python server shows only `Server`, `Date`,
+  `Content-type`, `Content-Length`, `Last-Modified` (and the test server's `Cache-Control`).
+  There is **no CSP header**, because a static dev server doesn't send one. When hosted, send the same
+  policy as an HTTP header and add `frame-ancestors 'none'` (a meta tag cannot set it), e.g. a
+  `_headers` file on Netlify/Cloudflare Pages or `add_header` in nginx.
+
+## 4. Not verified
+
+- Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
+  accessibility tree, not by listening.
+- Firefox and Safari. Only Chromium was used.
+- axe-core was not re-run on the redesign (no extra tools were installed).
+- The 30-second unlock lockout and cross-tab live updates were not re-tested (code unchanged).
+- A supplied hero photo (none exists yet; see `img/README.md`).
