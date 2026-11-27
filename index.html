@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Book an appointment online in under a minute.">
+  <title>Book an appointment | Booker</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script type="module" src="js/book.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <p class="brand"><a href="index.html" data-business-name>Booker</a></p>
+    <nav aria-label="Main">
+      <ul class="nav-list">
+        <li><a href="index.html" aria-current="page">Book</a></li>
+        <li><a href="owner.html">Owner</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="page" tabindex="-1">
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title">Book an appointment</h1>
+      <p id="tagline" class="lead">Pick a service, choose a time, and you’re set.</p>
+    </section>
+
+    <p id="load-status" class="status" role="status">Loading services…</p>
+
+    <form id="booking-form" class="booking stack" novalidate hidden>
+      <div id="error-summary" class="error-summary" role="alert" tabindex="-1" hidden>
+        <h2 class="error-summary__title">Please fix the following</h2>
+        <ul id="error-list" class="error-summary__list"></ul>
+      </div>
+
+      <fieldset class="card step">
+        <legend class="step__title"><span class="step__number" aria-hidden="true">1</span> Choose a service</legend>
+        <ul id="service-list" class="service-grid" aria-describedby="service-error"></ul>
+        <p id="service-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <fieldset class="card step">
+        <legend class="step__title"><span class="step__number" aria-hidden="true">2</span> Pick a date and time</legend>
+        <section class="field">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" required aria-describedby="date-hint date-error">
+          <p id="date-hint" class="hint">You can book up to a few weeks ahead.</p>
+          <p id="date-error" class="field-error" hidden></p>
+        </section>
+
+        <fieldset class="slots" aria-describedby="slot-status slot-error">
+          <legend class="slots__title">Available times</legend>
+          <p id="slot-status" class="hint" aria-live="polite"></p>
+          <ul id="slot-list" class="slot-grid"></ul>
+          <p id="slot-error" class="field-error" hidden></p>
+        </fieldset>
+      </fieldset>
+
+      <fieldset class="card step">
+        <legend class="step__title"><span class="step__number" aria-hidden="true">3</span> Your details</legend>
+        <section class="field">
+          <label for="name">Full name</label>
+          <input id="name" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="name-error">
+          <p id="name-error" class="field-error" hidden></p>
+        </section>
+        <section class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="email-hint email-error">
+          <p id="email-hint" class="hint">Only the business can see this.</p>
+          <p id="email-error" class="field-error" hidden></p>
+        </section>
+        <section class="field">
+          <label for="phone">Phone <span class="optional">(optional)</span></label>
+          <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="phone-error">
+          <p id="phone-error" class="field-error" hidden></p>
+        </section>
+        <section class="field">
+          <label for="note">Anything we should know? <span class="optional">(optional)</span></label>
+          <textarea id="note" name="note" rows="3" maxlength="300" aria-describedby="note-hint note-error"></textarea>
+          <p id="note-hint" class="hint">Up to 300 characters.</p>
+          <p id="note-error" class="field-error" hidden></p>
+        </section>
+      </fieldset>
+
+      <section class="summary card" aria-labelledby="summary-title">
+        <h2 id="summary-title" class="summary__title">Your booking</h2>
+        <p id="summary-text" class="summary__text" aria-live="polite">Choose a service and time to see a summary.</p>
+        <button id="submit-button" class="button button--primary" type="submit">Confirm booking</button>
+      </section>
+    </form>
+
+    <section id="confirmation" class="card confirmation" aria-labelledby="confirmation-title" hidden>
+      <h2 id="confirmation-title" tabindex="-1">You’re booked!</h2>
+      <p>We’ve saved your appointment. Keep your reference code in case you need to change it.</p>
+      <dl id="confirmation-details" class="details"></dl>
+      <button class="button" type="button" data-action="book-another">Book another appointment</button>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Your contact details are encrypted on this device so only <span data-business-name>the business</span> can read them.</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "haircut",
+    "name": "Haircut",
+    "description": "Wash, cut and style.",
+    "durationMinutes": 30,
+    "priceCents": 3500
+  },
+  {
+    "id": "beard-trim",
+    "name": "Beard trim",
+    "description": "Shape and line-up with a hot towel finish.",
+    "durationMinutes": 30,
+    "priceCents": 2000
+  },
+  {
+    "id": "color",
+    "name": "Color",
+    "description": "Single-process color, includes a consultation.",
+    "durationMinutes": 90,
+    "priceCents": 9000
+  },
+  {
+    "id": "kids-cut",
+    "name": "Kids cut",
+    "description": "For ages 12 and under.",
+    "durationMinutes": 30,
+    "priceCents": 2500
+  }
+]

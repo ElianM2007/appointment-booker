@@ -1,0 +1,17 @@
+{
+  "name": "Northside Studio",
+  "tagline": "Haircuts, color and styling. Book in under a minute.",
+  "currency": "USD",
+  "slotStepMinutes": 30,
+  "leadTimeMinutes": 60,
+  "bookingWindowDays": 30,
+  "hours": {
+    "sun": null,
+    "mon": ["09:00", "17:00"],
+    "tue": ["09:00", "17:00"],
+    "wed": ["09:00", "17:00"],
+    "thu": ["10:00", "19:00"],
+    "fri": ["09:00", "17:00"],
+    "sat": ["09:00", "14:00"]
+  }
+}
