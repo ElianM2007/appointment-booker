@@ -113,7 +113,32 @@ danger text 7.3:1 · hero text on burgundy 9.3:1 · control borders 3.6:1 (≥ 3
   policy as an HTTP header and add `frame-ancestors 'none'` (a meta tag cannot set it), e.g. a
   `_headers` file on Netlify/Cloudflare Pages or `add_header` in nginx.
 
-## 4. Not verified
+## 4. Update 2026-11-29: revenue panel and "Mark as served"
+
+What was added: `js/revenue.js` (pure revenue math + SVG chart), a `servedAt` field on bookings
+(`store.js` shape-checks it and `setServed()` writes it), and a revenue panel on the left of the owner
+workspace (below the agenda on phones).
+
+Tested on the test origin with 18 encrypted sample bookings (August–December, 13 served):
+
+| Check | Observed |
+| --- | --- |
+| Monthly totals | Aug $145, Sep $240, Oct $90, Nov $215 earned + $90 booked, Dec $115 booked; all match a hand calculation from `services.json` prices |
+| Headline numbers | Earned this month $215.00, all time $690.00, 13 served, average $53.08 (690 / 13) |
+| Mark as served (keyboard) | Enter on "Mark as served" → "✓ Served" badge + Undo, focus moved to Undo, status "Haircut at 11:00 AM marked as served.", this month $250.00, unmarked count 2 → 1 |
+| Undo | Back to $215.00, 13 served, focus back on "Mark as served" |
+| Future appointments | No "Mark as served" button (only Cancel) |
+| Unmarked nudge | "2 finished appointments aren't marked as served yet…" → **Review past appointments** switches the filter to Past and focuses it |
+| Chart accessibility | SVG has `role="img"` with `<title>` + `<desc>` ("Best month: September with $240 earned…"); earned bars are solid, booked bars dashed outlines (not color alone); the same numbers are in a real `<table>` |
+| Layout | 1280px: revenue panel left (320px), schedule right; 375px: revenue after the agenda, no horizontal overflow |
+| Lock | Dashboard hidden, no customer text in the DOM |
+| Booking page with `servedAt` records | Reads all 18 bookings, overlap rules unchanged, no console errors |
+| Static scan | Still no unsafe sinks, inline styles/handlers or `<div>` |
+
+Security notes: `servedAt` is plain text (a timestamp, not personal data). A tampered non-date value is
+rejected by `isBooking`. The chart uses `textContent` for every label.
+
+## 5. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.

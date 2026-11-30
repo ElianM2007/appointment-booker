@@ -71,36 +71,75 @@
       <p class="hint">Forgot it? <button class="link-button" type="button" data-action="reset">Erase all booking data on this device</button></p>
     </section>
 
-    <!-- Unlocked: the workspace -->
+    <!-- Unlocked: the workspace. Revenue sits on the left on desktop, below the agenda on phones. -->
     <section id="dashboard" class="dashboard" aria-labelledby="next-title" hidden>
-      <section class="dashboard__top" aria-label="Today at a glance">
-        <section class="next" aria-labelledby="next-title">
-          <h2 id="next-title" class="next__title" tabindex="-1">Next appointment</h2>
-          <section id="next-body" class="next__body"></section>
+      <section class="dashboard__main" aria-label="Schedule">
+        <section class="dashboard__top" aria-label="Today at a glance">
+          <section class="next" aria-labelledby="next-title">
+            <h2 id="next-title" class="next__title" tabindex="-1">Next appointment</h2>
+            <section id="next-body" class="next__body"></section>
+          </section>
+          <ul id="stats" class="stats" aria-label="Booking totals"></ul>
         </section>
-        <ul id="stats" class="stats" aria-label="Booking totals"></ul>
+
+        <section class="agenda" aria-labelledby="agenda-title">
+          <header class="agenda__head">
+            <h2 id="agenda-title">Upcoming appointments</h2>
+            <p class="agenda__filter">
+              <label for="filter">Show</label>
+              <select id="filter" class="select" name="filter">
+                <option value="upcoming">Upcoming</option>
+                <option value="today">Today</option>
+                <option value="past">Past</option>
+                <option value="all">All</option>
+              </select>
+            </p>
+          </header>
+          <section id="agenda-days" class="agenda__days" aria-label="Appointments by day"></section>
+          <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
+            <h3 id="empty-title" class="empty-state__title"></h3>
+            <p id="empty-text" class="empty-state__text"></p>
+            <p id="empty-action"></p>
+          </section>
+        </section>
       </section>
 
-      <section class="agenda" aria-labelledby="agenda-title">
-        <header class="agenda__head">
-          <h2 id="agenda-title">Upcoming appointments</h2>
-          <p class="agenda__filter">
-            <label for="filter">Show</label>
-            <select id="filter" class="select" name="filter">
-              <option value="upcoming">Upcoming</option>
-              <option value="today">Today</option>
-              <option value="past">Past</option>
-              <option value="all">All</option>
-            </select>
-          </p>
-        </header>
-        <section id="agenda-days" class="agenda__days" aria-label="Appointments by day"></section>
-        <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
-          <h3 id="empty-title" class="empty-state__title"></h3>
-          <p id="empty-text" class="empty-state__text"></p>
-          <p id="empty-action"></p>
+      <aside class="revenue" aria-labelledby="revenue-title">
+        <h2 id="revenue-title" class="revenue__title">Revenue</h2>
+        <p class="hint">Earned counts appointments you marked as served. Booked is money still expected.</p>
+
+        <dl id="revenue-stats" class="revenue__stats"></dl>
+
+        <figure class="revenue__chart">
+          <figcaption class="revenue__caption">Per month, by appointment date</figcaption>
+          <p id="revenue-chart" class="revenue__plot"></p>
+          <ul class="legend" aria-label="Chart key">
+            <li class="legend__item legend__item--earned">Earned (solid)</li>
+            <li class="legend__item legend__item--booked">Booked, not served yet (outline)</li>
+          </ul>
+        </figure>
+
+        <details class="revenue__table">
+          <summary class="revenue__table-toggle">Show the numbers as a table</summary>
+          <table class="data-table">
+            <caption class="visually-hidden">Revenue per month</caption>
+            <thead>
+              <tr>
+                <th scope="col">Month</th>
+                <th scope="col">Earned</th>
+                <th scope="col">Booked</th>
+                <th scope="col">Served</th>
+              </tr>
+            </thead>
+            <tbody id="revenue-rows"></tbody>
+          </table>
+        </details>
+
+        <section id="unmarked" class="unmarked" aria-labelledby="unmarked-text" hidden>
+          <p id="unmarked-text"></p>
+          <p><button class="button button--small" type="button" data-action="set-filter" data-filter="past">Review past appointments</button></p>
         </section>
-      </section>
+      </aside>
     </section>
 
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">

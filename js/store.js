@@ -50,6 +50,8 @@ function isBooking(booking) {
     booking.start >= 0 && booking.end <= 24 * 60 && // inside one day
     booking.start < booking.end &&
     isString(booking.createdAt) &&
+    // Optional: when the owner marked the service as done (ISO time). Missing = not served yet.
+    (booking.servedAt === undefined || (isString(booking.servedAt) && !Number.isNaN(Date.parse(booking.servedAt)))) &&
     isSealed(booking.sealed),
   );
 }
@@ -81,6 +83,19 @@ export function addBooking(booking) {
     throw new SlotTakenError();
   }
   write(KEYS.bookings, [...list, booking]);
+}
+
+/**
+ * Mark a booking as served (the customer got their service) or undo it.
+ * Only the timestamp is added; customer details stay encrypted.
+ */
+export function setServed(id, served) {
+  const list = getBookings().map((booking) => {
+    if (booking.id !== id) return booking;
+    const { servedAt, ...rest } = booking; // drop any old value first
+    return served ? { ...rest, servedAt: new Date().toISOString() } : rest;
+  });
+  write(KEYS.bookings, list);
 }
 
 /** Cancelling deletes the record, so no customer data is kept longer than needed. */

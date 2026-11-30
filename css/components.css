@@ -1088,10 +1088,40 @@ textarea.input {
   max-width: none;
 }
 
-/* Dashboard: next appointment + metrics on top, the agenda (largest) below */
+/* Dashboard. Phone: schedule first, revenue after.
+   Desktop: revenue panel on the LEFT, schedule (next, totals, agenda) on the right. */
 .dashboard {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+}
+
+@media (min-width: 60rem) {
+  .dashboard {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    column-gap: var(--space-7);
+    align-items: start;
+  }
+
+  .revenue {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: var(--space-5);
+  }
+
+  .dashboard__main {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* The schedule column sizes its own pieces from its width (container queries),
+   because with the sidebar it is narrower than the window. */
+.dashboard__main {
+  display: grid;
   gap: var(--space-6);
+  container-type: inline-size;
 }
 
 .dashboard__top {
@@ -1099,7 +1129,7 @@ textarea.input {
   gap: var(--space-5);
 }
 
-@media (min-width: 60rem) {
+@container (min-width: 46rem) {
   .dashboard__top {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
@@ -1306,8 +1336,8 @@ textarea.input {
   align-self: start;
 }
 
-/* Tablet and up: one aligned row per appointment. */
-@media (min-width: 48rem) {
+/* Wide enough schedule column: one aligned row per appointment. */
+@container (min-width: 40rem) {
   .appt {
     grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:
@@ -1361,4 +1391,189 @@ textarea.input {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+/* ---------- Revenue panel (owner, left side on desktop) ---------- */
+.revenue {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-top: var(--space-1) solid var(--color-accent);
+  background: var(--color-surface);
+}
+
+.revenue__title {
+  font-size: var(--font-size-lg);
+}
+
+.revenue__stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; /* label left, number right */
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-block: var(--border-width) solid var(--color-line);
+}
+
+.revenue__stats dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.revenue__stats dd {
+  font-family: var(--font-display);
+  font-size: var(--font-size-md);
+  text-align: right;
+}
+
+.revenue__chart {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.revenue__caption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart__axis {
+  stroke: var(--color-text);
+  stroke-width: var(--border-width);
+}
+
+.chart__earned {
+  fill: var(--color-accent);
+}
+
+/* Booked but not served: outline only, so it differs by shape as well as color. */
+.chart__booked {
+  fill: var(--color-surface);
+  stroke: var(--color-accent);
+  stroke-width: var(--chart-stroke);
+  stroke-dasharray: var(--chart-dash);
+}
+
+.chart__value,
+.chart__label,
+.chart__empty {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  text-anchor: middle;
+}
+
+.chart__label,
+.chart__empty {
+  fill: var(--color-text-muted);
+}
+
+.chart__value {
+  font-weight: var(--font-weight-bold);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--font-size-xs);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend__item::before {
+  content: "";
+  width: var(--space-3);
+  height: var(--space-3);
+  border: var(--chart-stroke) solid var(--color-accent);
+}
+
+.legend__item--earned::before {
+  background: var(--color-accent);
+}
+
+.legend__item--booked::before {
+  border-style: dashed;
+  background: var(--color-surface);
+}
+
+.revenue__table-toggle {
+  display: flex;
+  align-items: center;
+  min-height: var(--target-size);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: var(--border-width) solid var(--color-line);
+  text-align: right;
+}
+
+.data-table th:first-child {
+  text-align: left;
+}
+
+.data-table thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.unmarked {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-width-strong) solid var(--color-accent);
+  background: var(--color-accent-tint);
+  font-size: var(--font-size-sm);
+}
+
+/* ---------- Served badge in the agenda ---------- */
+.appt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+.badge--served {
+  color: var(--color-success);
+}
+
+.appt--served .appt__time,
+.appt--served .appt__service {
+  color: var(--color-text-muted);
 }

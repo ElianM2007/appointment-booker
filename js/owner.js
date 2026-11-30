@@ -15,7 +15,8 @@
 import { el, clear, byId, applyBusinessName } from './dom.js';
 import { loadConfig, formatPrice, formatDuration } from './config.js';
 import { formatDate, formatTime, toISODate } from './slots.js';
-import { getBookings, getOwner, saveOwner, cancelBooking, resetAll, onExternalChange } from './store.js';
+import { getBookings, getOwner, saveOwner, cancelBooking, setServed, resetAll, onExternalChange } from './store.js';
+import { chartMonths, monthlyTotals, revenueSummary, drawChart, fillTable } from './revenue.js';
 import { createOwnerKeys, unlockPrivateKey, unseal } from './crypto.js';
 
 const MIN_PASSCODE = 8;
@@ -46,6 +47,11 @@ const ui = {
   emptyTitle: byId('empty-title'),
   emptyText: byId('empty-text'),
   emptyAction: byId('empty-action'),
+  revenueStats: byId('revenue-stats'),
+  revenueChart: byId('revenue-chart'),
+  revenueRows: byId('revenue-rows'),
+  unmarked: byId('unmarked'),
+  unmarkedText: byId('unmarked-text'),
   dialog: byId('confirm-dialog'),
   dialogTitle: byId('dialog-title'),
   dialogText: byId('dialog-text'),
@@ -114,6 +120,22 @@ async function decryptAll(bookings) {
   }));
 }
 
+/** Price of a booking in cents, read from services.json (0 if the service was removed). */
+const priceOf = (booking) => serviceById(booking.serviceId)?.priceCents ?? 0;
+const money = (cents) => formatPrice(cents, state.config.business.currency);
+/** Whole dollars for the chart labels ("$455" instead of "$455.00"). */
+const moneyShort = (cents) => new Intl.NumberFormat(undefined, { style: 'currency', currency: state.config.business.currency, maximumFractionDigits: 0 }).format(cents / 100);
+
+/** A service can be marked as served once its day has come (today or earlier). */
+const canMarkServed = (booking) => booking.date <= todayISO();
+
+/** Finished appointments the owner hasn't marked yet (their money isn't counted as earned). */
+function unmarkedPast(bookings) {
+  const today = todayISO();
+  const now = nowMinutes();
+  return bookings.filter((booking) => !booking.servedAt && (booking.date < today || (booking.date === today && booking.end <= now)));
+}
+
 const customerName = (booking) => state.details.get(booking.id)?.name ?? 'Unreadable details';
 
 /* ---------- rendering ---------- */
@@ -174,7 +196,7 @@ function appointmentItem(booking) {
   const name = customerName(booking);
   const when = `${formatDate(booking.date)} at ${formatTime(booking.start)}`;
 
-  return el('li', { class: 'appt' },
+  return el('li', { class: booking.servedAt ? 'appt appt--served' : 'appt' },
     el('p', { class: 'appt__time numeric' },
       el('time', { datetime: `${booking.date}T${minutesToHHMM(booking.start)}`, text: formatTime(booking.start) }),
       el('span', { class: 'appt__end', text: `to ${formatTime(booking.end)}` }),
@@ -191,16 +213,42 @@ function appointmentItem(booking) {
         )
       : el('p', { class: 'appt__contact', text: 'Encrypted with a different passcode' }),
     details?.note ? el('p', { class: 'appt__note', text: `Note: ${details.note}` }) : '',
-    el('p', { class: 'appt__actions' },
-      el('button', {
-        class: 'button button--small',
-        type: 'button',
-        dataset: { action: 'cancel', id: booking.id },
-        'aria-label': `Cancel ${name}’s ${service ? service.name.toLowerCase() : 'appointment'} on ${when}`,
-        text: 'Cancel',
-      }),
-    ),
+    el('p', { class: 'appt__actions' }, ...appointmentActions(booking, name, service, when)),
   );
+}
+
+/**
+ * The buttons for one appointment:
+ *   served           -> "✓ Served" badge + Undo
+ *   today or earlier -> Mark as served + Cancel
+ *   future           -> Cancel
+ */
+function appointmentActions(booking, name, service, when) {
+  const what = `${name}’s ${service ? service.name.toLowerCase() : 'appointment'} on ${when}`;
+  if (booking.servedAt) {
+    return [
+      el('span', { class: 'badge badge--served', text: '✓ Served' }),
+      el('button', {
+        class: 'button button--small button--ghost', type: 'button',
+        dataset: { action: 'toggle-served', id: booking.id },
+        'aria-label': `Undo: mark ${what} as not served`, text: 'Undo',
+      }),
+    ];
+  }
+  const cancel = el('button', {
+    class: 'button button--small', type: 'button',
+    dataset: { action: 'cancel', id: booking.id },
+    'aria-label': `Cancel ${what}`, text: 'Cancel',
+  });
+  if (!canMarkServed(booking)) return [cancel];
+  return [
+    el('button', {
+      class: 'button button--small button--primary', type: 'button',
+      dataset: { action: 'toggle-served', id: booking.id },
+      'aria-label': `Mark ${what} as served`, text: 'Mark as served',
+    }),
+    cancel,
+  ];
 }
 
 /** Group bookings by date (they arrive already in order) and draw one section per day. */
@@ -263,6 +311,41 @@ function renderEmpty(all, visible) {
   }
 }
 
+/** Left panel: headline numbers, the monthly chart, the table, and a nudge about unmarked visits. */
+function renderRevenue(all) {
+  const summary = revenueSummary(all, priceOf);
+  clear(ui.revenueStats);
+  for (const [label, value] of [
+    ['Earned this month', money(summary.earnedThisMonth)],
+    ['Earned all time', money(summary.earnedAll)],
+    ['Served appointments', String(summary.servedCount)],
+    ['Average per visit', money(summary.averageCents)],
+  ]) {
+    ui.revenueStats.append(el('dt', { text: label }), el('dd', { class: 'numeric', text: value }));
+  }
+
+  const totals = monthlyTotals(all, priceOf, chartMonths());
+  drawChart(ui.revenueChart, totals, moneyShort);
+  fillTable(ui.revenueRows, totals, money);
+
+  const unmarked = unmarkedPast(all).length;
+  ui.unmarked.hidden = unmarked === 0;
+  ui.unmarkedText.textContent = `${plural(unmarked, 'finished appointment')} ${unmarked === 1 ? 'isn’t' : 'aren’t'} marked as served yet, so ${unmarked === 1 ? 'it isn’t' : 'they aren’t'} counted as earned.`;
+}
+
+/** Mark or unmark, redraw, then put focus back on the same appointment's button. */
+async function toggleServed(id) {
+  const booking = getBookings().find((item) => item.id === id);
+  if (!booking) return;
+  const served = !booking.servedAt;
+  setServed(id, served);
+  const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
+  announce(`${service} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.`);
+  await renderDashboard();
+  const again = [...ui.days.querySelectorAll('[data-action="toggle-served"]')].find((button) => button.dataset.id === id);
+  (again ?? ui.filter).focus();
+}
+
 const filterButton = (filter, label) => el('button', { class: 'button button--primary', type: 'button', dataset: { action: 'set-filter', filter }, text: label });
 
 async function renderDashboard() {
@@ -275,6 +358,7 @@ async function renderDashboard() {
   ui.agendaTitle.textContent = FILTER_TITLES[state.filter];
   renderNext(findNextBooking(all));
   renderStats(all);
+  renderRevenue(all);
   renderAgenda(visible);
   renderEmpty(all, visible);
 }
@@ -396,6 +480,8 @@ function onClick(event) {
 
   if (action === 'lock') {
     lock();
+  } else if (action === 'toggle-served') {
+    toggleServed(id);
   } else if (action === 'set-filter') {
     setFilter(button.dataset.filter);
     ui.filter.focus();

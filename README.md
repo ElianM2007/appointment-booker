@@ -26,6 +26,8 @@ python -m http.server 8000
 2. On the storefront, pick a service from the menu ("Book haircut") or press **Book an appointment**,
    choose a date and time, enter details, review and confirm.
 3. Back in the owner workspace, unlock to see the next appointment, totals and the agenda.
+   Press **Mark as served** when a customer has had their service; the **Revenue** panel on the left
+   shows money earned per month (served) next to money still booked, with the same numbers as a table.
    **Lock** clears every decrypted detail from the page and memory.
 
 To rebrand, edit `data/business.json` (name, hours, slot length) and `data/services.json`.

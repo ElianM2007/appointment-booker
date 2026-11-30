@@ -28,6 +28,26 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Same as el(), but for SVG elements (used by the revenue chart).
+ * Sizes and positions are plain attributes (x, y, width, height), never inline styles.
+ */
+export function svg(tag, attrs = {}, ...children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === false || value === null || value === undefined) continue;
+    if (key.toLowerCase().startsWith('on')) {
+      throw new Error(`Inline event handler "${key}" is not allowed. Use event delegation.`);
+    }
+    if (key === 'text') node.textContent = String(value);
+    else node.setAttribute(key, String(value));
+  }
+  node.append(...children);
+  return node;
+}
+
 /** Remove every child of a node. */
 export function clear(node) {
   node.replaceChildren();

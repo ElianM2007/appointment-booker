@@ -68,12 +68,15 @@
   --border-width-strong: 2px;
   --focus-ring: 3px solid var(--color-focus);
   --focus-offset: 3px;
+  --chart-stroke: 1.5px;             /* outline of 'booked' bars */
+  --chart-dash: 3 2;                 /* dashed pattern for 'booked' bars */
 
   /* ----- Layout ----- */
   --content-width: 72rem;            /* 1152px shared grid for header, hero, menu, footer */
   --gutter: clamp(1rem, 4vw, 2.5rem);  /* side padding; 16px on a 375px phone */
   --narrow-width: 28rem;
   --summary-width: 20rem;
+  --sidebar-width: 20rem;            /* owner revenue panel */
   --target-size: 2.75rem;            /* 44px minimum touch target */
   --header-height: 4.5rem;
 
