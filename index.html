@@ -5,235 +5,174 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Northside Studio: haircuts and color. See the service menu and book an appointment online.">
-  <title>Northside Studio | Haircuts and color</title>
+  <meta name="description" content="Northside Studio: haircuts and color. Pick a service from the menu and book a time online.">
+  <title>Northside Studio | Book a haircut or color</title>
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
   <script type="module" src="js/book.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#main">Skip to main content</a>
+<body class="client">
+  <a class="skip-link" href="#main">Skip to booking</a>
 
-  <header class="site-header bleed">
-    <a class="wordmark" href="index.html">
-      <span class="wordmark__name">Northside</span>
-      <span class="wordmark__studio">Studio</span>
+  <!-- Desktop: a one-third brand panel beside the booking workspace.
+       Phone: a compact masthead, so customers reach the service menu immediately. -->
+  <header class="brand-panel">
+    <a class="sign" href="index.html" aria-label="Northside Studio, home">
+      <span class="sign__name" aria-hidden="true">Northside</span>
+      <span class="sign__studio" aria-hidden="true">Studio</span>
     </a>
-    <nav class="site-nav" aria-label="Main">
-      <ul class="site-nav__list">
-        <li><a class="site-nav__link" href="#services">Services</a></li>
-        <li>
-          <a class="button button--primary button--compact" href="#book" data-action="start-booking">Book<span class="cta-extra"> an appointment</span></a>
-        </li>
-      </ul>
-    </nav>
-  </header>
+    <p class="brand-panel__tagline">Haircuts &amp; color, by appointment.</p>
 
-  <main id="main" tabindex="-1">
-    <!-- ================= Hero ================= -->
-    <section class="hero bleed" aria-labelledby="hero-title">
-      <p class="eyebrow hero__eyebrow">Haircuts &amp; color</p>
-      <h1 id="hero-title" class="hero__title">Sharp cuts. <em>Considered</em> color.</h1>
-      <p id="hero-lead" class="hero__lead">Choose a service, pick an open time and book your chair online in under a minute.</p>
-      <p class="hero__actions">
-        <a class="button button--primary" href="#book" data-action="start-booking">Book an appointment</a>
-        <a class="button button--ghost" href="#services">See services &amp; prices</a>
-      </p>
+    <!-- No licensed photo ships with the project, so the panel works through type alone.
+         To add a black-and-white photo, see BRAND_PHOTO in js/book.js and img/README.md. -->
+    <figure id="brand-media" class="brand-panel__media" hidden></figure>
 
-      <!-- No licensed photo ships with the project, so this side is typographic.
-           To add a photo, see HERO_PHOTO in js/book.js and img/README.md. -->
-      <figure id="hero-media" class="hero__media">
-        <p class="hero__monogram" aria-hidden="true">N<span>s</span></p>
-        <figcaption id="hero-hours" class="hero__hours" hidden>
-          <h2 id="hours-title" class="hero__hours-title">Opening hours</h2>
-          <dl id="hours-list" class="hours"></dl>
-        </figcaption>
-      </figure>
+    <section class="brand-panel__hours" aria-labelledby="hours-title">
+      <h2 id="hours-title" class="brand-panel__label">Opening hours</h2>
+      <dl class="hours" data-hours></dl>
     </section>
 
-    <!-- ================= Service menu ================= -->
-    <section id="services" class="menu bleed" aria-labelledby="services-title">
-      <header class="section-head">
-        <p class="eyebrow">The menu</p>
-        <h2 id="services-title">Services</h2>
-        <p class="section-head__text">Prices and times are for one person. Pick a service to see open times.</p>
-      </header>
-      <p id="menu-status" class="status" role="status">Loading services…</p>
-      <ul id="menu-list" class="menu__list" hidden></ul>
-    </section>
-
-    <!-- ================= Booking ================= -->
-    <section id="book" class="booking bleed" aria-labelledby="book-title">
-      <header class="section-head">
-        <p class="eyebrow">Reserve</p>
-        <h2 id="book-title" tabindex="-1">Book an appointment</h2>
-        <p class="section-head__text">Three short steps. You can go back and change anything before you confirm.</p>
-      </header>
-
-      <p id="load-status" class="status" role="status">Loading the booking form…</p>
-      <p id="load-retry" class="status-action" hidden>
-        <button class="button" type="button" data-action="retry-load">Try again</button>
-      </p>
-
-      <nav id="stepper" class="stepper" aria-label="Booking steps" hidden>
-        <ol class="stepper__list">
-          <li class="stepper__item">
-            <button class="stepper__button" type="button" data-action="go-stage" data-stage="service">
-              <span class="stepper__number" aria-hidden="true">1</span>
-              <span class="stepper__label">Service</span>
-              <span class="visually-hidden stepper__state"></span>
-            </button>
-          </li>
-          <li class="stepper__item">
-            <button class="stepper__button" type="button" data-action="go-stage" data-stage="time">
-              <span class="stepper__number" aria-hidden="true">2</span>
-              <span class="stepper__label">Date &amp; time</span>
-              <span class="visually-hidden stepper__state"></span>
-            </button>
-          </li>
-          <li class="stepper__item">
-            <button class="stepper__button" type="button" data-action="go-stage" data-stage="details">
-              <span class="stepper__number" aria-hidden="true">3</span>
-              <span class="stepper__label">Details &amp; review</span>
-              <span class="visually-hidden stepper__state"></span>
-            </button>
-          </li>
-        </ol>
-      </nav>
-
-      <section id="booking-layout" class="booking__layout" hidden>
-        <!-- Mobile only: the same summary in an expandable panel -->
-        <details id="summary-mobile" class="summary-mobile">
-          <summary class="summary-mobile__toggle">
-            <span class="summary-mobile__label">Your booking</span>
-            <span id="summary-short" class="summary-mobile__short"></span>
-          </summary>
-          <dl class="summary-list" data-summary-list></dl>
-          <p class="summary-total"><span>Total</span> <strong class="numeric" data-summary-total></strong></p>
-        </details>
-
-        <form id="booking-form" class="booking__form" novalidate>
-          <!-- Stage 1: service -->
-          <section id="stage-service" class="stage" data-stage="service" aria-labelledby="stage-service-title">
-            <h3 id="stage-service-title" class="stage__title" tabindex="-1"><span class="stage__step">Step 1 of 3</span> Choose a service</h3>
-            <fieldset class="choice-group" aria-describedby="service-error">
-              <legend class="visually-hidden">Service</legend>
-              <ul id="service-list" class="service-options"></ul>
-            </fieldset>
-            <p id="service-error" class="field-error" hidden></p>
-            <p class="stage__actions">
-              <button class="button button--primary" type="button" data-action="next">Continue to date &amp; time</button>
-            </p>
-          </section>
-
-          <!-- Stage 2: date and time -->
-          <section id="stage-time" class="stage" data-stage="time" aria-labelledby="stage-time-title" hidden>
-            <h3 id="stage-time-title" class="stage__title" tabindex="-1"><span class="stage__step">Step 2 of 3</span> Choose a date and time</h3>
-            <section class="field">
-              <label class="field__label" for="date">Date</label>
-              <input id="date" class="input input--date" name="date" type="date" required aria-describedby="date-hint date-error">
-              <p id="date-hint" class="hint">You can book up to a few weeks ahead.</p>
-              <p id="date-error" class="field-error" hidden></p>
-            </section>
-
-            <fieldset class="slots" aria-describedby="slot-status slot-error">
-              <legend class="field__label">Available times</legend>
-              <p id="slot-status" class="hint slots__status" aria-live="polite"></p>
-              <p id="time-notice" class="notice" role="status" hidden></p>
-              <ul id="slot-list" class="slot-grid"></ul>
-              <p id="slot-help" class="slots__help" hidden>
-                <button id="next-open-button" class="button" type="button" data-action="next-open-day"></button>
-              </p>
-              <p id="slot-error" class="field-error" hidden></p>
-            </fieldset>
-
-            <p class="stage__actions">
-              <button class="button button--ghost" type="button" data-action="back">Back</button>
-              <button class="button button--primary" type="button" data-action="next">Continue to your details</button>
-            </p>
-          </section>
-
-          <!-- Stage 3: details and review -->
-          <section id="stage-details" class="stage" data-stage="details" aria-labelledby="stage-details-title" hidden>
-            <h3 id="stage-details-title" class="stage__title" tabindex="-1"><span class="stage__step">Step 3 of 3</span> Your details &amp; review</h3>
-
-            <section id="error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" hidden>
-              <h4 id="error-summary-title" class="error-summary__title">Please fix the following</h4>
-              <ul id="error-list" class="error-summary__list"></ul>
-            </section>
-
-            <section class="field">
-              <label class="field__label" for="name">Full name</label>
-              <input id="name" class="input" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="name-error">
-              <p id="name-error" class="field-error" hidden></p>
-            </section>
-            <section class="field">
-              <label class="field__label" for="email">Email</label>
-              <input id="email" class="input" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="email-hint email-error">
-              <p id="email-hint" class="hint">Only the studio can read this. This demo doesn’t send emails.</p>
-              <p id="email-error" class="field-error" hidden></p>
-            </section>
-            <section class="field">
-              <label class="field__label" for="phone">Phone <span class="optional">(optional)</span></label>
-              <input id="phone" class="input" name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="phone-error">
-              <p id="phone-error" class="field-error" hidden></p>
-            </section>
-            <section class="field">
-              <label class="field__label" for="note">Anything we should know? <span class="optional">(optional)</span></label>
-              <textarea id="note" class="input" name="note" rows="3" maxlength="300" aria-describedby="note-hint note-error"></textarea>
-              <p id="note-hint" class="hint">Up to 300 characters.</p>
-              <p id="note-error" class="field-error" hidden></p>
-            </section>
-
-            <section class="review" aria-labelledby="review-title">
-              <h4 id="review-title" class="review__title">Review your appointment</h4>
-              <dl id="review-list" class="review__list"></dl>
-              <p class="hint">We check the time is still free when you confirm.</p>
-            </section>
-
-            <p class="stage__actions">
-              <button class="button button--ghost" type="button" data-action="back">Back</button>
-              <button id="submit-button" class="button button--primary" type="submit">Confirm booking</button>
-            </p>
-          </section>
-        </form>
-
-        <!-- After a successful save -->
-        <section id="confirmation" class="confirmation" aria-labelledby="confirmation-title" hidden>
-          <h3 id="confirmation-title" class="confirmation__title" tabindex="-1">You’re booked</h3>
-          <p>Your appointment is saved. <strong>No confirmation email is sent</strong>: this class demo keeps bookings in this browser only, so note your reference code.</p>
-          <dl id="confirmation-details" class="review__list"></dl>
-          <p class="stage__actions">
-            <button class="button button--primary" type="button" data-action="book-another">Book another appointment</button>
-            <a class="button button--ghost" href="#services">Back to services</a>
-          </p>
-        </section>
-
-        <!-- Desktop: summary beside the active stage -->
-        <aside id="summary-panel" class="summary-panel" aria-labelledby="summary-title">
-          <h3 id="summary-title" class="summary-panel__title">Your booking</h3>
-          <dl class="summary-list" data-summary-list></dl>
-          <p class="summary-total"><span>Total</span> <strong class="numeric" data-summary-total></strong></p>
-          <p class="summary-panel__note">No payment is taken online.</p>
-        </aside>
-      </section>
-    </section>
-  </main>
-
-  <footer class="site-footer bleed">
-    <a class="wordmark wordmark--small" href="index.html">
-      <span class="wordmark__name">Northside</span>
-      <span class="wordmark__studio">Studio</span>
-    </a>
-    <nav class="site-footer__nav" aria-label="Footer">
-      <ul class="site-footer__list">
-        <li><a href="#services">Services</a></li>
-        <li><a href="#book" data-action="start-booking">Book an appointment</a></li>
+    <nav class="brand-panel__links" aria-label="Site">
+      <ul>
         <li><a href="owner.html">Owner access</a></li>
       </ul>
     </nav>
-    <p class="site-footer__note">Class demo (COP2830): bookings are stored only in this browser, and contact details are encrypted so only the studio owner can read them.</p>
-  </footer>
+    <p class="brand-panel__note">Class demo: bookings stay in this browser; contact details are encrypted.</p>
+  </header>
+
+  <main id="main" class="workspace" tabindex="-1">
+    <section id="book" class="booking" aria-labelledby="booking-title">
+      <header class="booking__head">
+        <h1 id="booking-title" class="booking__title">Book an appointment</h1>
+
+        <!-- Compact progress: finished steps are buttons, so customers can go back. -->
+        <nav id="progress" class="progress" aria-label="Booking steps" hidden>
+          <ol class="progress__list">
+            <li class="progress__item">
+              <button class="progress__step" type="button" data-action="go-stage" data-stage="service">
+                <span class="progress__num" aria-hidden="true">1</span>
+                <span class="progress__label">Service</span><span class="visually-hidden progress__state"></span>
+              </button>
+            </li>
+            <li class="progress__item">
+              <button class="progress__step" type="button" data-action="go-stage" data-stage="time">
+                <span class="progress__num" aria-hidden="true">2</span>
+                <span class="progress__label">Date &amp; time</span><span class="visually-hidden progress__state"></span>
+              </button>
+            </li>
+            <li class="progress__item">
+              <button class="progress__step" type="button" data-action="go-stage" data-stage="details">
+                <span class="progress__num" aria-hidden="true">3</span>
+                <span class="progress__label">Details</span><span class="visually-hidden progress__state"></span>
+              </button>
+            </li>
+          </ol>
+        </nav>
+      </header>
+
+      <p id="load-status" class="status" role="status">Loading the service menu…</p>
+      <p id="load-retry" class="status-action" hidden>
+        <button class="button button--secondary" type="button" data-action="retry-load">Try again</button>
+      </p>
+
+      <form id="booking-form" class="booking__form" novalidate hidden>
+        <!-- Stage 1: the service menu -->
+        <section id="stage-service" class="stage" data-stage="service" aria-labelledby="stage-service-title">
+          <h2 id="stage-service-title" class="stage__title" tabindex="-1">Choose a service</h2>
+          <fieldset class="menu" aria-describedby="service-error">
+            <legend class="visually-hidden">Service</legend>
+            <ul id="service-list" class="menu__list"></ul>
+          </fieldset>
+          <p id="service-error" class="field-error" hidden></p>
+        </section>
+
+        <!-- Stage 2: date and time -->
+        <section id="stage-time" class="stage" data-stage="time" aria-labelledby="stage-time-title" hidden>
+          <h2 id="stage-time-title" class="stage__title" tabindex="-1">Pick a date and time</h2>
+          <section class="field">
+            <label class="field__label" for="date">Date</label>
+            <input id="date" class="input input--date" name="date" type="date" required aria-describedby="date-hint date-error">
+            <p id="date-hint" class="hint">You can book up to a few weeks ahead.</p>
+            <p id="date-error" class="field-error" hidden></p>
+          </section>
+
+          <fieldset class="slots" aria-describedby="slot-status slot-error">
+            <legend class="field__label">Open times</legend>
+            <p id="slot-status" class="hint" aria-live="polite"></p>
+            <p id="time-notice" class="notice" role="status" hidden></p>
+            <ul id="slot-list" class="slot-grid"></ul>
+            <p id="slot-help" hidden>
+              <button id="next-open-button" class="button button--secondary" type="button" data-action="next-open-day"></button>
+            </p>
+            <p id="slot-error" class="field-error" hidden></p>
+          </fieldset>
+        </section>
+
+        <!-- Stage 3: details -->
+        <section id="stage-details" class="stage" data-stage="details" aria-labelledby="stage-details-title" hidden>
+          <h2 id="stage-details-title" class="stage__title" tabindex="-1">Your details</h2>
+
+          <section id="error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" hidden>
+            <h3 id="error-summary-title" class="error-summary__title">Please fix the following</h3>
+            <ul id="error-list" class="error-summary__list"></ul>
+          </section>
+
+          <section class="field">
+            <label class="field__label" for="name">Full name</label>
+            <input id="name" class="input" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="name-error">
+            <p id="name-error" class="field-error" hidden></p>
+          </section>
+          <section class="field">
+            <label class="field__label" for="email">Email</label>
+            <input id="email" class="input" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="email-hint email-error">
+            <p id="email-hint" class="hint">Only the studio can read this. No emails are sent.</p>
+            <p id="email-error" class="field-error" hidden></p>
+          </section>
+          <section class="field">
+            <label class="field__label" for="phone">Phone <span class="optional">(optional)</span></label>
+            <input id="phone" class="input" name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="phone-error">
+            <p id="phone-error" class="field-error" hidden></p>
+          </section>
+          <section class="field">
+            <label class="field__label" for="note">Anything we should know? <span class="optional">(optional)</span></label>
+            <textarea id="note" class="input" name="note" rows="3" maxlength="300" aria-describedby="note-hint note-error"></textarea>
+            <p id="note-hint" class="hint">Up to 300 characters.</p>
+            <p id="note-error" class="field-error" hidden></p>
+          </section>
+        </section>
+
+        <!-- Inline summary, directly below the choices: what you picked + the next action. -->
+        <section id="summary" class="summary" aria-labelledby="summary-title">
+          <h2 id="summary-title" class="visually-hidden">Your booking</h2>
+          <p id="summary-text" class="summary__text" aria-live="polite"></p>
+          <p class="summary__actions">
+            <button id="back-button" class="button button--text" type="button" data-action="back" hidden>Back</button>
+            <button id="next-button" class="button button--primary" type="button" data-action="next" hidden>Continue</button>
+            <button id="submit-button" class="button button--primary" type="submit" hidden>Confirm booking</button>
+          </p>
+        </section>
+      </form>
+
+      <!-- After a successful save -->
+      <section id="confirmation" class="confirmation" aria-labelledby="confirmation-title" hidden>
+        <h2 id="confirmation-title" class="stage__title" tabindex="-1">You’re booked</h2>
+        <dl id="confirmation-details" class="receipt"></dl>
+        <p class="hint">No confirmation email is sent: this class demo keeps bookings in this browser, so note your reference.</p>
+        <p class="summary__actions">
+          <button class="button button--primary" type="button" data-action="book-another">Book another</button>
+        </p>
+      </section>
+    </section>
+
+    <!-- Phone only: the brand panel's hours and owner link move to the end of the page. -->
+    <footer class="workspace__footer">
+      <section aria-labelledby="hours-title-mobile">
+        <h2 id="hours-title-mobile" class="brand-panel__label">Opening hours</h2>
+        <dl class="hours" data-hours></dl>
+      </section>
+      <p><a href="owner.html">Owner access</a></p>
+    </footer>
+  </main>
 </body>
 </html>

@@ -204,7 +204,52 @@ with 10 encrypted sample bookings plus one made through the booking flow. Test d
 Not run: real screen readers, Firefox/Safari, a 768 px screenshot of Revenue (only overflow-checked),
 and opening "Book appointment" as a true new tab (the test pane opens links in the same tab).
 
-## 7. Not verified
+## 7. Update 2026-11-30: structural redesign (service menu + appointment book)
+
+Goal: a visibly different layout, not just new colors. Before/after screenshots (color and grayscale)
+are in `screenshots/before/` and `screenshots/after/`, all captured at 1280x800 and 375x812 from the
+app started with `start.cmd --no-browser`, in a throwaway headless Edge profile driven over the
+DevTools protocol (so no real browser data was touched).
+
+Structural changes:
+- Client: one-third dark brand panel with a bold condensed sign wordmark (compact masthead on phones);
+  two-thirds booking workspace. The 2x2 service cards became one service menu of full-width radio rows
+  (name + description left, duration + aligned price right, thin rules, check mark + tint + green bar
+  when chosen). The full-width stepper became a compact progress indicator; the tall summary sidebar
+  became an inline summary under the choices that shows the real choice and the next action
+  ("Beard trim · 30 min · $20.00" + "Choose date & time"). The separate hero and menu sections are gone.
+- Owner: dark navigation rail (Northside Studio, Appointments, Revenue, View booking site, Lock),
+  a compact top bar on phones. The schedule header carries the big date and the one "Book appointment".
+  Rows are time | client and service (email secondary) | status and actions, with a ruled time column
+  and a small "Next up" marker. Empty filters show one line ("No appointments for today.") with no
+  dashed box and no second booking button; only "All" says "No appointments yet."
+
+Checks run:
+
+| Check | Observed |
+| --- | --- |
+| Grayscale compare | Old client: header + 2x2 cards + right sidebar; new: dark left panel + full-width menu rows + inline summary. Old owner: top bar + heading; new: dark left rail + large date + time-column agenda |
+| Keyboard, client | Space selects the focused service, ArrowDown moves to the next (Beard trim) and the summary follows; progress steps and summary buttons work; focus moves to each stage heading |
+| Summary text | Before: "Pick a service from the menu to see open times." After choice: "Haircut · 30 min · $35.00" + "Choose date & time"; stage 2 adds the date and time + "Add your details" / "Change service"; stage 3 shows "Confirm booking" / "Change time" |
+| Back navigation | Back to Service via the progress indicator, switching Color to Haircut kept the 9:00 AM time (still valid) |
+| Invalid data | Empty name + bad email: linked error summary focused |
+| Complete booking | Confirmed (receipt shown, focus on the heading); 1 booking stored; no plaintext name/email in localStorage |
+| Reaches owner | After unlock the agenda shows "9:00 AM, Flow Test Client, Haircut · 30 min" with the Next up marker |
+| Empty states | Today: "No appointments for today." + "Show upcoming (1)"; Past: "No past appointments."; fresh shop (All): "No appointments yet." |
+| Overflow | scrollWidth = viewport for client, owner and revenue at 375, 768 and 1280 |
+| Owner keyboard | Tab order: Book appointment, filter group, row actions; Enter on Revenue opens it and focuses its heading |
+| Lock | No client text left, staff nav hidden, focus on passcode |
+| CSP | insertAdjacentHTML still blocked by Trusted Types; static scan: no unsafe sinks, inline styles/handlers or div |
+| Launcher | Server started through start.cmd; both views load from 127.0.0.1:8000; every referenced file is in server.py's allowlist |
+
+Fixed during testing: the desktop wordmark overflowed the panel (now sized with container units,
+20% of the panel width); the phone staff bar wrapped to three rows (now one row + tabs); the rail's
+"View booking site" lost its spaces inside a flex container.
+
+Not run: real screen readers, Firefox/Safari, a fresh double-click of start.cmd (launcher and
+server code unchanged since the earlier launcher test), and a photo in the brand panel (none supplied).
+
+## 8. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.

@@ -32,7 +32,6 @@ const MIN_PASSCODE = 8;
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 30000;
 const REFRESH_MS = 60000; // redraw once a minute: "Next up" moves on as appointments end
-const BOOKING_URL = 'index.html#book';
 
 /** What each filter means. The help text is shown under the filters so nobody has to guess. */
 const FILTERS = {
@@ -62,7 +61,6 @@ const ui = {
   countUpcoming: byId('count-upcoming'),
   days: byId('agenda-days'),
   empty: byId('agenda-empty'),
-  emptyTitle: byId('empty-title'),
   emptyText: byId('empty-text'),
   emptyAction: byId('empty-action'),
   revenueView: byId('view-revenue'),
@@ -204,7 +202,7 @@ async function renderView() {
 
 function renderAppointments(all) {
   const visible = filterBookings(all);
-  ui.todayLabel.textContent = formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  ui.todayLabel.textContent = formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric' });
   const checked = document.getElementById(`filter-${state.filter}`);
   if (checked) checked.checked = true;
   ui.filterHelp.textContent = FILTERS[state.filter];
@@ -239,8 +237,9 @@ function renderSchedule(visible, nextUpId) {
 }
 
 /**
- * One appointment. Reading order (same on phone and desktop):
- *   time  ->  client name (+ "Next up")  ->  service · duration  ->  contact  ->  status + actions
+ * One appointment row in the appointment book:
+ *   time column (start, end, "Next up" marker) | client, service, contact | status and actions
+ * On phones the same order stacks: time -> client -> service -> contact -> actions (which wrap).
  * Every piece of client text goes in through textContent (the `text` option of el()).
  */
 function appointmentRow(booking, isNextUp) {
@@ -251,13 +250,11 @@ function appointmentRow(booking, isNextUp) {
 
   return el('li', { class: classes },
     el('p', { class: 'appt__time numeric' },
-      el('time', { datetime: `${booking.date}T${minutesToHHMM(booking.start)}`, text: formatTime(booking.start) }),
+      el('time', { class: 'appt__clock', datetime: `${booking.date}T${minutesToHHMM(booking.start)}`, text: formatTime(booking.start) }),
       el('span', { class: 'appt__end', text: `to ${formatTime(booking.end)}` }),
+      isNextUp ? el('span', { class: 'tag appt__marker', text: 'Next up' }) : '',
     ),
-    el('h3', { class: 'appt__name' },
-      isNextUp ? el('span', { class: 'tag tag--next', text: 'Next up' }) : '',
-      el('span', { class: 'appt__client', text: name }),
-    ),
+    el('h3', { class: 'appt__name', text: name }),
     el('p', { class: 'appt__service', text: service ? `${service.name} · ${formatDuration(service.durationMinutes)}` : 'Removed service' }),
     details
       ? el('p', { class: 'appt__contact' },
@@ -282,7 +279,7 @@ function appointmentActions(booking, name, service) {
   const what = `${name}’s ${service ? service.name.toLowerCase() : 'appointment'} on ${formatDate(booking.date)} at ${formatTime(booking.start)}`;
   if (booking.servedAt) {
     return [
-      el('span', { class: 'status status--served', text: '✓ Served' }),
+      el('span', { class: 'label label--served', text: '✓ Served' }),
       el('button', {
         class: 'button button--text button--small', type: 'button',
         dataset: { action: 'toggle-served', id: booking.id },
@@ -291,7 +288,7 @@ function appointmentActions(booking, name, service) {
     ];
   }
   const actions = [];
-  if (!isActiveBooking(booking)) actions.push(el('span', { class: 'status status--pending', text: 'Finished · not marked' }));
+  if (!isActiveBooking(booking)) actions.push(el('span', { class: 'label label--pending', text: 'Not marked' }));
   if (canMarkServed(booking)) {
     actions.push(el('button', {
       class: 'button button--secondary button--small', type: 'button',
@@ -307,40 +304,31 @@ function appointmentActions(booking, name, service) {
   return actions;
 }
 
-/** A "Book appointment" link for empty states: the same flow as the header button. */
-const bookLink = () => el('a', { class: 'button button--secondary', href: BOOKING_URL, target: '_blank', rel: 'noopener' },
-  'Book appointment', el('span', { class: 'visually-hidden', text: ' (opens the booking page in a new tab)' }));
+const filterButton = (filter, label) => el('button', { class: 'button button--text button--small', type: 'button', dataset: { action: 'set-filter', filter }, text: label });
 
-const filterButton = (filter, label) => el('button', { class: 'button button--text', type: 'button', dataset: { action: 'set-filter', filter }, text: label });
-
-/** Empty states always offer a next step: booking, or the filter that does have appointments. */
+/**
+ * Empty result: ONE compact line where the rows would be, specific to the selected filter.
+ * The header (date, filters, "Book appointment") stays in place, so there is no second
+ * booking button here. Only "All" with zero bookings says the shop has none yet; an empty
+ * Today or Past view must not imply the business never had a booking.
+ */
 function renderEmpty(all, visible) {
   ui.empty.hidden = visible.length > 0;
   ui.days.hidden = visible.length === 0;
   clear(ui.emptyAction);
   if (visible.length > 0) return;
 
-  const todayCount = filterBookings(all, 'today').length;
   const upcomingCount = filterBookings(all, 'upcoming').length;
-
-  if (all.length === 0) {
-    ui.emptyTitle.textContent = 'No appointments yet';
-    ui.emptyText.textContent = 'Book the first client, or share the booking page. New bookings appear here automatically.';
-    ui.emptyAction.append(bookLink());
-  } else if (state.filter === 'today') {
-    ui.emptyTitle.textContent = 'Nothing booked for today';
-    ui.emptyText.textContent = upcomingCount > 0 ? `${plural(upcomingCount, 'client')} still to see on later days.` : 'No clients are waiting on later days either.';
-    ui.emptyAction.append(bookLink());
-    if (upcomingCount > 0) ui.emptyAction.append(filterButton('upcoming', 'Show upcoming'));
-  } else if (state.filter === 'upcoming') {
-    ui.emptyTitle.textContent = 'No clients waiting';
-    ui.emptyText.textContent = 'Everyone booked has been served or their time has passed.';
-    ui.emptyAction.append(bookLink());
-    if (todayCount > 0) ui.emptyAction.append(filterButton('today', 'Show today'));
-  } else {
-    ui.emptyTitle.textContent = 'No past appointments';
-    ui.emptyText.textContent = 'Appointments move here once their day has passed.';
-    ui.emptyAction.append(filterButton('upcoming', 'Show upcoming'));
+  const messages = {
+    today: 'No appointments for today.',
+    upcoming: 'No upcoming appointments.',
+    past: 'No past appointments.',
+    all: 'No appointments yet.',
+  };
+  ui.emptyText.textContent = messages[state.filter];
+  // A useful shortcut, but never another booking button.
+  if (state.filter !== 'upcoming' && upcomingCount > 0) {
+    ui.emptyAction.append(filterButton('upcoming', `Show upcoming (${upcomingCount})`));
   }
 }
 

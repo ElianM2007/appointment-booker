@@ -12,26 +12,27 @@
   <link rel="stylesheet" href="css/components.css">
   <script type="module" src="js/owner.js"></script>
 </head>
-<body>
+<body class="staff">
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <!-- Staff bar: brand, the two staff views, and the tools. The nav and Lock only
-       appear once the schedule is unlocked (staff access stays behind the passcode). -->
-  <header class="staff-bar bleed">
-    <a class="wordmark wordmark--staff" href="index.html">
-      <span class="wordmark__name">Northside</span>
-      <span class="wordmark__studio">Studio</span>
+  <!-- Navigation rail: brand, the two staff views and the tools (left on desktop, top on phones).
+       The view links and Lock only appear once the schedule is unlocked: staff access stays
+       behind the passcode. -->
+  <header class="rail">
+    <a class="sign" href="index.html" aria-label="Northside Studio, booking site">
+      <span class="sign__name" aria-hidden="true">Northside</span>
+      <span class="sign__studio" aria-hidden="true">Studio</span>
     </a>
-    <p class="staff-bar__role">Staff</p>
-    <nav id="staff-nav" class="staff-nav" aria-label="Staff" hidden>
-      <ul class="staff-nav__list">
-        <li><a class="staff-nav__link" href="#appointments" data-view="appointments">Appointments</a></li>
-        <li><a class="staff-nav__link" href="#revenue" data-view="revenue">Revenue</a></li>
+    <p class="rail__role">Staff</p>
+    <nav id="staff-nav" class="rail__nav" aria-label="Staff" hidden>
+      <ul class="rail__list">
+        <li><a class="rail__link" href="#appointments" data-view="appointments">Appointments</a></li>
+        <li><a class="rail__link" href="#revenue" data-view="revenue">Revenue</a></li>
       </ul>
     </nav>
-    <p class="staff-bar__tools">
-      <a class="staff-bar__site" href="index.html">View booking site</a>
-      <button id="lock-button" class="button button--quiet button--small" type="button" data-action="lock" hidden>Lock</button>
+    <p class="rail__tools">
+      <a class="rail__link rail__link--site" href="index.html">View<span class="rail__long"> booking</span> site</a>
+      <button id="lock-button" class="button button--on-ink button--small" type="button" data-action="lock" hidden>Lock</button>
     </p>
   </header>
 
@@ -75,9 +76,12 @@
 
     <!-- ================= View 1: Appointments (default) ================= -->
     <section id="view-appointments" class="staff-view" aria-labelledby="appointments-title" hidden>
+      <!-- Header of the appointment book: the date and the one booking action. -->
       <header class="view-head">
-        <h1 id="appointments-title" class="view-head__title" tabindex="-1">Appointments</h1>
-        <p id="today-label" class="view-head__meta"></p>
+        <hgroup class="view-head__text">
+          <h1 id="appointments-title" class="view-head__title" tabindex="-1">Appointments</h1>
+          <p id="today-label" class="view-head__date"></p>
+        </hgroup>
         <!-- The one filled button on the page. Opens the normal customer booking flow in a
              new tab, so this tab stays unlocked and shows the new booking automatically. -->
         <a class="button button--primary view-head__action" href="index.html#book" target="_blank" rel="noopener">
@@ -110,18 +114,21 @@
 
       <section id="agenda-days" class="schedule" aria-label="Appointments by day"></section>
 
-      <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
-        <h2 id="empty-title" class="empty-state__title"></h2>
-        <p id="empty-text" class="empty-state__text"></p>
-        <p id="empty-action" class="empty-state__actions"></p>
-      </section>
+      <!-- Empty result: one compact line where the rows would be, specific to the filter. -->
+      <p id="agenda-empty" class="schedule-empty" hidden>
+        <span id="empty-text" class="schedule-empty__text"></span>
+        <span id="empty-action"></span>
+      </p>
     </section>
 
     <!-- ================= View 2: Revenue ================= -->
     <section id="view-revenue" class="staff-view" aria-labelledby="revenue-title" hidden>
       <header class="view-head">
-        <h1 id="revenue-title" class="view-head__title" tabindex="-1">Revenue</h1>
-        <p class="view-head__meta"><strong>Earned</strong> = appointments marked as served. <strong>Expected</strong> = booked, not served yet.</p>
+        <hgroup class="view-head__text">
+          <h1 id="revenue-title" class="view-head__title" tabindex="-1">Revenue</h1>
+          <p class="view-head__date">Earned &amp; expected</p>
+          <p class="view-head__meta"><strong>Earned</strong> = marked as served. <strong>Expected</strong> = booked, not served yet.</p>
+        </hgroup>
       </header>
 
       <ul id="revenue-stats" class="kpis" aria-label="Revenue totals"></ul>

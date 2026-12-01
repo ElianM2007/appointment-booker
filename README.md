@@ -29,8 +29,8 @@ Web Crypto needs `localhost`/`127.0.0.1` or HTTPS, so opening the HTML files dir
 ## How to use
 
 1. Open **Owner access** (footer) and create a passcode (8+ characters). This makes the encryption keys.
-2. On the storefront, pick a service from the menu ("Book haircut") or press **Book an appointment**,
-   choose a date and time, enter details, review and confirm.
+2. On the booking page, pick a service from the menu (the summary under it shows your choice and the
+   next step), choose a date and time, enter your details and confirm.
 3. In the staff dashboard (**Owner access**), unlock to see **Appointments**: the next client is
    labelled **Next up**, each row has its action (**Mark as served**, **Undo**, **Cancel appointment**),
    and **Book appointment** opens the booking flow. **Revenue** (second tab) shows money earned from

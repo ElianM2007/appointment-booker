@@ -2,9 +2,17 @@
    components.css: layout and components for both pages.
    Uses ONLY tokens from style.css. Mobile first: base rules are for phones,
    min-width media queries add room (48rem ≈ tablet, 60rem ≈ desktop).
+
+   Sections
+     1. Shared: skip link, sign wordmark, buttons, text helpers, form fields, slots, dialog
+     2. Client (index.html): brand panel + booking workspace, service menu, inline summary
+     3. Owner (owner.html): navigation rail + appointment book + revenue module
    ========================================================================== */
 
-/* ---------- Skip link ---------- */
+/* ==========================================================================
+   1. SHARED
+   ========================================================================== */
+
 .skip-link {
   position: absolute;
   top: var(--space-2);
@@ -21,45 +29,59 @@
   color: var(--color-bg);
 }
 
-/* ---------- Wordmark: slab-serif "NORTHSIDE" + dark monospace tag "STUDIO" ----------
-   Barbershop-sign treatment inspired by the Iron & Ivy identity, with our own shop name. */
-.wordmark {
+/* ---------- The sign: bold condensed "NORTHSIDE" over spaced "STUDIO" ----------
+   Inspired by painted shop signage (Iron & Ivy art direction), with our own name.
+   Used on both pages, always on a dark ink surface. */
+.sign {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--space-2);
+  color: var(--color-on-ink);
+  text-decoration: none;
+  line-height: 0.82;
+}
+
+.sign:hover {
+  color: var(--color-on-ink);
+}
+
+.sign__name {
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-weight: var(--font-weight-display);
+  font-size: var(--font-size-sign-compact);
+  letter-spacing: var(--letter-spacing-display);
+  text-transform: uppercase;
+}
+
+/* "STUDIO" sits between two short rules, like the lettering under a shop name. */
+.sign__studio {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-text);
-  text-decoration: none;
-  line-height: 1;
-}
-
-.wordmark:hover {
-  color: var(--color-text);
-}
-
-.wordmark__name {
+  color: var(--color-on-ink-accent);
   font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-tag);
-  text-transform: uppercase;
-}
-
-.wordmark__studio {
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-tag);
-  color: var(--color-on-tag);
-  font-family: var(--font-label);
+  font-stretch: var(--font-display-stretch);
+  font-weight: var(--font-weight-display);
   font-size: var(--font-size-xs);
-  letter-spacing: var(--letter-spacing-tag);
+  letter-spacing: var(--letter-spacing-sign);
   text-transform: uppercase;
 }
 
-.wordmark--small .wordmark__name,
-.wordmark--staff .wordmark__name {
-  font-size: var(--font-size-md);
+.sign__studio::before,
+.sign__studio::after {
+  content: "";
+  width: var(--space-5);
+  height: var(--border-width);
+  background: currentColor;
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons: shape and text tell them apart, not only color ----------
+   primary     = filled green + arrow   (one main action per screen)
+   secondary   = green outline          (row actions such as "Mark as served")
+   text        = underlined, no box     (Back, Undo, filter shortcuts)
+   text-danger = red underlined, no box ("Cancel appointment")
+   danger      = filled red             (only the final "yes" in a dialog) */
 .button {
   display: inline-flex;
   align-items: center;
@@ -89,6 +111,12 @@
   border-color: var(--color-accent);
   background: var(--color-accent);
   color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+/* A small arrow on the main action: a shape cue in addition to the green fill. */
+.button--primary::after {
+  content: "→";
 }
 
 .button--primary:hover {
@@ -97,35 +125,6 @@
   color: var(--color-on-accent);
 }
 
-.button--outline {
-  border-color: var(--color-line-strong);
-}
-
-.button--outline:hover {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.button--ghost {
-  border-color: transparent;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-.button--ghost:hover {
-  text-decoration: underline;
-}
-
-.button--compact {
-  padding-inline: var(--space-4);
-}
-
-.button--small {
-  padding-inline: var(--space-4);
-  font-size: var(--font-size-sm);
-}
-
-/* Secondary: outlined forest green. For per-row actions like "Mark as served". */
 .button--secondary {
   border-color: var(--color-accent);
   background: var(--color-surface);
@@ -137,7 +136,6 @@
   color: var(--color-accent-hover);
 }
 
-/* Text: no box, underlined. For lower-priority actions like "Undo" and filter shortcuts. */
 .button--text {
   border-color: transparent;
   background: none;
@@ -151,7 +149,6 @@
   text-decoration: underline;
 }
 
-/* Quiet destructive: red text, no box, so "Cancel appointment" doesn't compete. */
 .button--text-danger {
   border-color: transparent;
   background: none;
@@ -167,12 +164,6 @@
   color: var(--color-danger-hover);
 }
 
-/* Quiet outlined: tools such as Lock. */
-.button--quiet {
-  border-color: var(--color-line-strong);
-}
-
-/* Filled red: only for the final "yes, delete" in a confirmation dialog. */
 .button--danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
@@ -183,6 +174,12 @@
   border-color: var(--color-danger-hover);
   background: var(--color-danger-hover);
   color: var(--color-on-danger);
+}
+
+.button--small {
+  min-height: var(--target-size);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
 }
 
 .button:disabled {
@@ -201,15 +198,7 @@
   cursor: pointer;
 }
 
-/* ---------- Small shared text styles ---------- */
-.eyebrow {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-}
-
+/* ---------- Text helpers ---------- */
 .status {
   color: var(--color-text-muted);
 }
@@ -242,554 +231,22 @@
   background: var(--color-accent-tint);
 }
 
-/* ---------- Site header (storefront) ---------- */
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--header-height);
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.site-nav__list {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.site-nav__link {
+/* Tags: small uppercase monospace labels. Text, never buttons. */
+.tag {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-size);
-  padding-inline: var(--space-3);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.site-nav__link:hover {
-  color: var(--color-accent);
-  text-decoration: underline;
-}
-
-/* On small phones the header button reads "Book"; the rest stays for screen readers. */
-@media (max-width: 29.99rem) {
-  .cta-extra {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  /* The uppercase slab wordmark is wide: shrink it so the header CTA always fits at 375px. */
-  .wordmark__name {
-    font-size: var(--font-size-base);
-    letter-spacing: 0.02em;
-  }
-
-  .site-nav__link {
-    padding-inline: var(--space-2);
-  }
-}
-
-/* ---------- Hero ---------- */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  padding-block: var(--space-7);
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.hero__title {
-  max-width: 12ch;
-  letter-spacing: -0.02em;
-}
-
-.hero__title em {
-  color: var(--color-accent);
-}
-
-.hero__lead {
-  max-width: 34rem;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-md);
-}
-
-.hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-
-.hero__media {
-  position: relative;
-  display: grid;
-  align-content: space-between;
-  gap: var(--space-6);
-  margin-top: var(--space-5);
-  padding: var(--space-5);
-  background: var(--color-hero-panel);
-  color: var(--color-on-hero-panel);
-}
-
-.hero__monogram {
-  font-family: var(--font-display);
-  font-size: clamp(4.5rem, 2rem + 12vw, 13rem);
-  line-height: 0.8;
-  letter-spacing: -0.04em;
-}
-
-.hero__monogram span {
-  font-style: italic;
-}
-
-.hero__hours {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid currentColor;
-}
-
-.hero__hours-title {
-  font-family: var(--font-body);
+  padding: 0 var(--space-2);
+  font-family: var(--font-label);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: var(--letter-spacing-tag);
+  line-height: 1.6;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.hours {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-1) var(--space-5);
-  font-size: var(--font-size-sm);
-}
-
-.hours dd {
-  text-align: right;
-}
-
-/* When a licensed photo is supplied (HERO_PHOTO in book.js) */
-.hero__media--photo {
-  padding: 0;
-  background: none;
-  color: var(--color-text);
-}
-
-.hero__media--photo .hero__monogram {
-  display: none;
-}
-
-.hero__photo {
-  width: 100%;
-  aspect-ratio: var(--hero-photo-ratio-mobile);
-  height: auto;
-  object-fit: cover;
-  object-position: var(--hero-photo-position-mobile);
-}
-
-.hero__media--photo .hero__hours {
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-line);
-  background: var(--color-surface);
-}
-
-@media (min-width: 56rem) {
-  .hero {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    /* Six rows: the copy sits in rows 2-5, centred by the two flexible rows. */
-    grid-template-rows: 1fr repeat(4, auto) 1fr;
-    column-gap: var(--space-8);
-    padding-block: var(--space-8);
-  }
-
-  .hero > * {
-    grid-column: 1;
-  }
-
-  .hero__eyebrow { grid-row: 2; }
-  .hero__title { grid-row: 3; }
-  .hero__lead { grid-row: 4; }
-  .hero__actions { grid-row: 5; }
-
-  .hero__media {
-    grid-column: 2;
-    grid-row: 1 / -1;
-    min-height: 30rem;
-    margin-top: 0;
-    padding: var(--space-6);
-  }
-
-  .hero__media--photo {
-    padding: 0;
-  }
-
-  .hero__photo {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    aspect-ratio: auto;
-    object-position: var(--hero-photo-position-desktop);
-  }
-
-  .hero__media--photo .hero__hours {
-    position: absolute;
-    right: var(--space-5);
-    bottom: var(--space-5);
-    left: var(--space-5);
-  }
-}
-
-/* ---------- Section heading ---------- */
-.section-head {
-  display: grid;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-}
-
-.section-head__text {
-  max-width: 36rem;
-  color: var(--color-text-muted);
-}
-
-@media (min-width: 60rem) {
-  .section-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: end;
-    column-gap: var(--space-8);
-  }
-
-  .section-head .eyebrow,
-  .section-head h2 {
-    grid-column: 1;
-  }
-
-  .section-head__text {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-self: end;
-  }
-}
-
-/* ---------- Service menu ---------- */
-.menu {
-  padding-block: var(--space-8);
-}
-
-.menu__list {
-  border-top: var(--border-width) solid var(--color-text);
-}
-
-/* Phone: name and price on top, description, then duration and the button. */
-.menu-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "name price"
-    "desc desc"
-    "duration action";
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-5);
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.menu-item__name {
-  grid-area: name;
-  font-size: var(--font-size-xl);
-}
-
-.menu-item__description {
-  grid-area: desc;
-  color: var(--color-text-muted);
-}
-
-.menu-item__duration {
-  grid-area: duration;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.menu-item__price {
-  grid-area: price;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  text-align: right;
-}
-
-.menu-item__action {
-  grid-area: action;
-  justify-self: end;
-}
-
-/* Desktop: one aligned row per service, prices in their own column. */
-@media (min-width: 48rem) {
-  .menu-item {
-    grid-template-columns: minmax(0, 1fr) 7rem 6rem 11rem;
-    grid-template-areas:
-      "name duration price action"
-      "desc duration price action";
-    row-gap: var(--space-1);
-  }
-
-  .menu-item__duration {
-    font-size: var(--font-size-base);
-  }
-
-  .menu-item__price,
-  .menu-item__duration {
-    text-align: right;
-  }
-
-  .menu-item__action {
-    justify-self: stretch;
-  }
-
-  .menu-item__action .button {
-    width: 100%;
-  }
-}
-
-/* ---------- Booking section ---------- */
-.booking {
-  padding-block: var(--space-8);
-  border-top: var(--border-width) solid var(--color-line);
-  scroll-margin-top: var(--space-4);
-}
-
-/* Step indicator */
-.stepper {
-  margin-bottom: var(--space-6);
-}
-
-.stepper__list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.stepper__button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--target-size);
-  padding: var(--space-2) var(--space-1) var(--space-3);
-  border: 0;
-  border-bottom: var(--border-width-strong) solid transparent;
-  margin-bottom: calc(var(--border-width) * -1);
-  background: none;
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.stepper__number {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-}
-
-.stepper__button:hover:not(:disabled) .stepper__label {
-  text-decoration: underline;
-}
-
-.stepper__button:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-
-/* Current step: burgundy underline + filled number + bold label */
-.stepper__button.is-current {
-  border-bottom-color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
-}
-
-.stepper__button.is-current .stepper__number {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-/* Finished step: a check mark replaces the number (not color alone) */
-.stepper__button.is-complete .stepper__number {
-  border-color: var(--color-text);
-  font-size: 0;
-}
-
-.stepper__button.is-complete .stepper__number::after {
-  content: "✓";
-  font-size: var(--font-size-sm);
-}
-
-@media (min-width: 48rem) {
-  .stepper__button {
-    gap: var(--space-3);
-    font-size: var(--font-size-base);
-  }
-}
-
-/* Layout: active stage left, summary right on desktop */
-.booking__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-}
-
-.summary-panel {
-  display: none;
-}
-
-@media (min-width: 60rem) {
-  .booking__layout {
-    grid-template-columns: minmax(0, 1fr) var(--summary-width);
-    column-gap: var(--space-8);
-    align-items: start;
-  }
-
-  .booking__form,
-  .confirmation {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .summary-mobile {
-    display: none;
-  }
-
-  .summary-panel {
-    display: grid;
-    grid-column: 2;
-    grid-row: 1;
-    position: sticky;
-    top: var(--space-5);
-  }
-}
-
-/* ---------- Stages ---------- */
-.stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.stage__title {
-  font-size: var(--font-size-xl);
-  scroll-margin-top: var(--space-6);
-}
-
-.stage__step {
-  display: block;
-  margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-}
-
-.stage__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: var(--border-width) solid var(--color-line);
-}
-
-/* The primary action sits on the right, even when it is alone. */
-.stage__actions .button--primary {
-  margin-left: auto;
-}
-
-/* ---------- Choice cards (service radios) ---------- */
-.service-options {
-  display: grid;
-  gap: var(--space-3);
-}
-
-@media (min-width: 48rem) {
-  .service-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.choice {
-  position: relative;
-}
-
-/* The real radio stays in the page (keyboard + screen readers) but is drawn by its label. */
-.choice__input,
-.slot__input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-}
-
-.choice__label {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
-  height: 100%;
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.choice__label:hover {
-  border-color: var(--color-text);
-}
-
-.choice__name {
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  line-height: var(--line-height-tight);
-}
-
-.choice__meta {
-  align-self: center;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.choice__description {
-  grid-column: 1 / -1;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-/* Selected: thicker burgundy border, tint and a "Selected" tag (not color alone) */
-.choice__input:checked + .choice__label {
-  border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-  background: var(--color-accent-tint);
-}
-
-.choice__input:checked + .choice__label .choice__name::after {
-  content: " ✓";
-  color: var(--color-accent);
-}
-
-.choice__input:focus-visible + .choice__label,
-.slot__input:focus-visible + .slot__label {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
+.tag--outline {
+  border: var(--border-width) solid currentColor;
 }
 
 /* ---------- Form fields ---------- */
@@ -826,7 +283,30 @@ textarea.input {
   border: var(--border-width-strong) solid var(--color-danger);
 }
 
-/* ---------- Time slots ---------- */
+.error-summary {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--border-width-strong) solid var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.error-summary__title {
+  font-family: var(--font-body);
+  font-stretch: normal;
+  font-size: var(--font-size-base);
+}
+
+.error-summary__list {
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+
+.error-summary a {
+  color: var(--color-danger);
+}
+
+/* ---------- Time slots (native radios drawn by their labels) ---------- */
 .slots {
   display: flex;
   flex-direction: column;
@@ -841,6 +321,15 @@ textarea.input {
 
 .slot {
   position: relative;
+}
+
+.slot__input,
+.menu__input,
+.filters__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
 }
 
 .slot__label {
@@ -871,327 +360,705 @@ textarea.input {
   content: "✓";
 }
 
-/* ---------- Review, summary, confirmation ---------- */
-.review {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: var(--border-width) solid var(--color-line);
+.slot__input:focus-visible + .slot__label {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
-.review__title {
-  font-size: var(--font-size-lg);
-}
-
-.review__list,
-.summary-list {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2) var(--space-5);
-}
-
-.review__list dt,
-.summary-list dt {
-  color: var(--color-text-muted);
-}
-
-.review__list dd,
-.summary-list dd {
-  font-weight: var(--font-weight-medium);
-  text-align: right;
-}
-
-.summary-list dd.is-empty,
-.review__list dd.is-empty {
-  color: var(--color-text-muted);
-  font-weight: var(--font-weight-normal);
-  font-style: italic;
-}
-
-.summary-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: var(--border-width) solid var(--color-line);
-  font-size: var(--font-size-lg);
-}
-
-/* A bordered panel: this is the one place where grouping really helps. */
-.summary-panel {
-  gap: var(--space-4);
+/* ---------- Dialog ---------- */
+.dialog {
+  width: min(28rem, 100% - 2 * var(--gutter));
   padding: var(--space-5);
   border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-accent);
+  border-top: var(--space-1) solid var(--color-danger);
   background: var(--color-surface);
-}
-
-.summary-panel__title {
-  font-size: var(--font-size-lg);
-}
-
-.summary-panel__note {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-/* Mobile summary: a native <details>, so it opens with Enter/Space for free. */
-.summary-mobile {
-  border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-accent);
-  background: var(--color-surface);
-}
-
-.summary-mobile[open] {
-  padding-bottom: var(--space-4);
-}
-
-.summary-mobile__toggle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  min-height: var(--target-size);
-  padding: var(--space-3) var(--space-4);
-  list-style: none;
-  cursor: pointer;
-}
-
-.summary-mobile__toggle::-webkit-details-marker {
-  display: none;
-}
-
-.summary-mobile__toggle::after {
-  content: "+";
-  margin-left: auto;
-  font-size: var(--font-size-lg);
-  line-height: 1;
-}
-
-.summary-mobile[open] .summary-mobile__toggle::after {
-  content: "−";
-}
-
-.summary-mobile__label {
-  font-weight: var(--font-weight-bold);
-}
-
-.summary-mobile__short {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.summary-mobile .summary-list,
-.summary-mobile .summary-total {
-  margin-inline: var(--space-4);
-}
-
-.summary-mobile .summary-list {
-  margin-bottom: var(--space-3);
-}
-
-.confirmation {
-  display: grid;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-accent);
-  background: var(--color-surface);
-}
-
-.confirmation__title {
-  font-size: var(--font-size-xl);
-}
-
-.error-summary {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: var(--border-width-strong) solid var(--color-danger);
-  background: var(--color-danger-bg);
-}
-
-.error-summary__title {
-  font-family: var(--font-body);
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-bold);
-}
-
-.error-summary__list {
-  padding-left: var(--space-5);
-  list-style: disc;
-}
-
-.error-summary a {
-  color: var(--color-danger);
-}
-
-/* ---------- Footer (storefront) ---------- */
-.site-footer {
-  display: grid;
-  gap: var(--space-4);
-  padding-block: var(--space-7);
-  border-top: var(--border-width) solid var(--color-text);
-}
-
-.site-footer__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-5);
-}
-
-.site-footer__list a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-size);
   color: var(--color-text);
 }
 
-.site-footer__note {
-  max-width: 40rem;
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+/* ==========================================================================
+   2. CLIENT: a barbershop service menu
+   Desktop: one-third brand panel | two-thirds booking workspace.
+   Phone: compact masthead, then the menu straight away.
+   ========================================================================== */
+
+/* ---------- Brand panel / masthead ---------- */
+.brand-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4) var(--gutter);
+  background: var(--color-ink-surface);
+  color: var(--color-on-ink);
+}
+
+.brand-panel__tagline {
+  color: var(--color-on-ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+.brand-panel__label {
+  color: var(--color-on-ink-accent);
+  font-family: var(--font-label);
+  font-stretch: normal;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+/* On phones only the sign and tagline show; hours and links move to the page footer. */
+.brand-panel__media,
+.brand-panel__hours,
+.brand-panel__links,
+.brand-panel__note {
+  display: none;
+}
+
+.hours {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-5);
+  font-size: var(--font-size-sm);
+}
+
+.hours dd {
+  text-align: right;
+}
+
+.brand-panel a {
+  color: var(--color-on-ink);
+}
+
+/* Optional photo: tight crop, black and white. */
+.brand-panel__photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+}
+
+@media (min-width: 60rem) {
+  .client {
+    display: grid;
+    grid-template-columns: minmax(19rem, 1fr) 2fr;
+    align-items: start;
+  }
+
+  .brand-panel {
+    position: sticky;
+    top: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: var(--space-6);
+    height: 100vh;
+    padding: var(--space-7) var(--space-6);
+    overflow-y: auto;
+    container-type: inline-size; /* lets the wordmark size itself to the panel (cqi units) */
+  }
+
+  .brand-panel .sign__name {
+    font-size: var(--font-size-sign);
+  }
+
+  .brand-panel .sign__studio {
+    font-size: var(--font-size-base);
+  }
+
+  .brand-panel__tagline {
+    max-width: 18rem;
+    font-size: var(--font-size-md);
+  }
+
+  .brand-panel__media:not([hidden]) {
+    display: block;
+  }
+
+  .brand-panel__hours {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: auto;
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-ink-line);
+  }
+
+  .brand-panel__links {
+    display: block;
+  }
+
+  .brand-panel__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-size);
+  }
+
+  .brand-panel__note {
+    display: block;
+    color: var(--color-on-ink-muted);
+    font-size: var(--font-size-xs);
+  }
+}
+
+/* ---------- Booking workspace ---------- */
+.workspace {
+  display: grid;
+  align-content: start;
+  gap: var(--space-7);
+  padding: var(--space-5) var(--gutter) var(--space-6);
+}
+
+.booking {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: var(--workspace-width);
+}
+
+@media (min-width: 60rem) {
+  .workspace {
+    padding: var(--space-7) var(--space-8) var(--space-6);
+  }
+}
+
+.booking__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+/* The page h1 is a quiet label; the stage headings below carry the big type. */
+.booking__title {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-stretch: normal;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+/* ---------- Compact progress indicator ---------- */
+.progress__list {
+  display: flex;
+  align-items: center;
+}
+
+.progress__item {
+  display: flex;
+  align-items: center;
+}
+
+/* A short rule between steps. */
+.progress__item + .progress__item::before {
+  content: "";
+  width: var(--space-4);
+  height: var(--border-width);
+  background: var(--color-line-strong);
+}
+
+.progress__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.progress__step:disabled {
+  cursor: default;
+}
+
+.progress__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Current: filled number + bold label. Done: a check mark, and the label is a link to go back. */
+.progress__step.is-current {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.progress__step.is-current .progress__num {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.progress__step.is-complete {
+  color: var(--color-text);
+}
+
+.progress__step.is-complete .progress__label {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.progress__step.is-complete .progress__num {
+  border-color: var(--color-text);
+  font-size: 0;
+}
+
+.progress__step.is-complete .progress__num::after {
+  content: "✓";
+  font-size: var(--font-size-sm);
+}
+
+/* Phones: only the current step's name is shown; the others are numbers (names stay for screen readers). */
+@media (max-width: 47.99rem) {
+  .progress__step:not(.is-current) .progress__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Stages ---------- */
+.booking__form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.stage__title {
+  font-size: var(--font-size-display);
+  line-height: 0.95;
+  scroll-margin-top: var(--space-6);
+}
+
+/* ---------- The service menu ----------
+   One row per service, thin rules between rows, name + description left,
+   duration + price right. The whole row is the label of a native radio. */
+.menu__list {
+  border-top: var(--border-width-strong) solid var(--color-text);
+}
+
+.menu__item {
+  position: relative;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.menu__row {
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "check name price"
+    ". description duration";
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-5) var(--space-3) var(--space-5) var(--space-2);
+  cursor: pointer;
+}
+
+.menu__row:hover {
+  background: var(--color-surface-sunk);
+}
+
+/* The radio "dot": an empty ring, a filled green disc with ✓ when chosen. */
+.menu__check {
+  grid-area: check;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: var(--border-width-strong) solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.menu__name {
+  grid-area: name;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.menu__description {
+  grid-area: description;
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
-@media (min-width: 60rem) {
-  .site-footer {
-    grid-template-columns: auto 1fr;
+.menu__duration {
+  grid-area: duration;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+
+.menu__price {
+  grid-area: price;
+  min-width: 5ch;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: right;
+}
+
+/* Chosen row: check mark, green bar on the left, tinted background, green name. */
+.menu__input:checked + .menu__row {
+  background: var(--color-accent-tint);
+  box-shadow: inset var(--space-1) 0 0 var(--color-accent);
+}
+
+.menu__input:checked + .menu__row .menu__check {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.menu__input:checked + .menu__row .menu__check::after {
+  content: "✓";
+}
+
+.menu__input:checked + .menu__row .menu__name {
+  color: var(--color-accent-hover);
+}
+
+.menu__input:focus-visible + .menu__row {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+@media (min-width: 48rem) {
+  .menu__row {
+    grid-template-columns: var(--space-5) minmax(0, 1fr) 7rem 6rem;
+    grid-template-areas:
+      "check name duration price"
+      "check description duration price";
     align-items: center;
-    column-gap: var(--space-8);
+    padding-inline: var(--space-3) var(--space-4);
   }
 
-  .site-footer__nav {
-    justify-self: end;
+  .menu__duration {
+    font-size: var(--font-size-base);
   }
+}
 
-  .site-footer__note {
-    grid-column: 1 / -1;
+/* ---------- Inline summary: the choice + the next action, right under the choices ----------
+   It sticks to the bottom of the screen while scrolling long time lists, so the next
+   action is always one tap away. */
+.summary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border-top: var(--border-width-strong) solid var(--color-text);
+  background: var(--color-surface);
+}
+
+.summary__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.summary__choice {
+  font-size: var(--font-size-md);
+}
+
+.summary__price {
+  margin-left: var(--space-1);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.summary__price::before {
+  content: "· ";
+  font-weight: var(--font-weight-normal);
+}
+
+.summary__hint {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary__text > .summary__hint:only-child {
+  color: var(--color-text);
+  font-size: var(--font-size-base);
+}
+
+.summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+/* ---------- Confirmation ---------- */
+.confirmation {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.receipt {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  border-top: var(--border-width-strong) solid var(--color-text);
+}
+
+.receipt dt,
+.receipt dd {
+  padding: var(--space-3) 0;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.receipt dt {
+  padding-right: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.receipt dd {
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Phone footer (hours + owner link) ---------- */
+.workspace__footer {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-ink-surface);
+  color: var(--color-on-ink);
+}
+
+.workspace__footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size);
+  color: var(--color-on-ink);
+}
+
+@media (min-width: 60rem) {
+  .workspace__footer {
+    display: none;
   }
 }
 
 /* ==========================================================================
-   Staff dashboard (owner.html)
-   Priority on screen: Appointments heading + "Book appointment" -> filters -> the list.
+   3. OWNER: a working appointment book
+   Desktop: compact left navigation rail | the schedule.
+   Phone: the rail becomes a compact top bar.
    ========================================================================== */
 
-/* ---------- Staff bar ---------- */
-.staff-bar {
-  position: relative;
+/* ---------- Navigation rail ---------- */
+.rail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-5);
-  padding-top: var(--stripe-height);
-  border-bottom: var(--border-width) solid var(--color-line);
-  background: var(--color-surface);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--gutter);
+  background: var(--color-ink-surface);
+  color: var(--color-on-ink);
 }
 
-/* A thin barber-pole stripe along the top: decoration only (green and ivory tokens;
-   red stays reserved for destructive actions and errors). */
-.staff-bar::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--stripe-height);
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--color-accent) 0 var(--space-3),
-    var(--color-surface) var(--space-3) var(--space-5)
-  );
+.rail .sign__name {
+  font-size: var(--font-size-xl);
 }
 
-.staff-bar .wordmark {
-  min-height: var(--header-height);
-}
-
-.staff-bar__role {
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-line-strong);
-  color: var(--color-text-muted);
+.rail__role {
+  color: var(--color-on-ink-muted);
   font-family: var(--font-label);
   font-size: var(--font-size-xs);
   letter-spacing: var(--letter-spacing-tag);
   text-transform: uppercase;
 }
 
-.staff-bar__tools {
+.rail__nav {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.rail__list {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  margin-left: auto;
-}
-
-.staff-bar__site {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target-size);
-  color: var(--color-text);
-  font-size: var(--font-size-sm);
-}
-
-/* Staff navigation: the current view is bold with a green bar under it (not color alone). */
-.staff-nav__list {
-  display: flex;
   gap: var(--space-1);
 }
 
-.staff-nav__link {
+.rail__link {
   display: inline-flex;
   align-items: center;
-  min-height: var(--header-height);
-  padding-inline: var(--space-4);
+  min-height: var(--target-size);
+  padding: 0 var(--space-3);
   border-bottom: var(--space-1) solid transparent;
-  color: var(--color-text-muted);
+  color: var(--color-on-ink-muted);
   font-weight: var(--font-weight-medium);
   text-decoration: none;
 }
 
-.staff-nav__link:hover {
-  color: var(--color-text);
-  border-bottom-color: var(--color-line-strong);
+.rail__link:hover {
+  background: var(--color-ink-raised);
+  color: var(--color-on-ink);
 }
 
-.staff-nav__link[aria-current="page"] {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-text);
+/* Current view: bold, light text and a sage bar (a shape cue, not only color). */
+.rail__link[aria-current="page"] {
+  border-bottom-color: var(--color-on-ink-accent);
+  color: var(--color-on-ink);
   font-weight: var(--font-weight-bold);
 }
 
-/* Phones: brand + tools on the first line, the two views as full-width tabs below. */
-@media (max-width: 47.99rem) {
-  .staff-bar__role,
-  .staff-bar__site {
+.rail__link--site {
+  font-weight: var(--font-weight-normal);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.rail__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* Phones: one compact row (sign | View site | Lock), then the two views as tabs. */
+@media (max-width: 59.99rem) {
+  .rail__role {
     display: none;
   }
 
-  .staff-nav {
-    order: 3;
-    flex-basis: 100%;
+  .rail__long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
-  .staff-nav__list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .staff-nav__link {
-    justify-content: center;
-    min-height: var(--target-size);
-  }
-
-  .staff-bar .wordmark {
-    min-height: var(--target-size);
+  .rail .sign__name {
+    font-size: var(--font-size-lg);
   }
 }
 
-/* ---------- Main area and view heading ---------- */
+/* Lock on a dark surface: outlined in light ink. */
+.button--on-ink {
+  border-color: var(--color-on-ink-muted);
+  color: var(--color-on-ink);
+}
+
+.button--on-ink:hover {
+  background: var(--color-ink-raised);
+  color: var(--color-on-ink);
+}
+
+@media (min-width: 60rem) {
+  .staff {
+    display: grid;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-height: 100vh;
+  }
+
+  .rail {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / -1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: var(--space-5);
+    height: 100vh;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .rail__nav {
+    order: 0;
+    flex-basis: auto;
+  }
+
+  .rail__list {
+    flex-direction: column;
+  }
+
+  /* Vertical rail: the "current" bar moves to the left edge. */
+  .rail__link {
+    display: flex;
+    border-bottom: 0;
+    border-left: var(--space-1) solid transparent;
+  }
+
+  .rail__link[aria-current="page"] {
+    border-left-color: var(--color-on-ink-accent);
+    background: var(--color-ink-raised);
+  }
+
+  .rail__tools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    margin-top: auto;
+    margin-left: 0;
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-ink-line);
+  }
+}
+
+/* The site link mixes text and a span ("View<span> booking</span> site"). A flex container would
+   drop the spaces between them, so this one link stays a plain block with a 44px line box. */
+.rail__link.rail__link--site {
+  display: block;
+  line-height: var(--target-size);
+}
+
+/* ---------- Main surface ---------- */
 .staff-main {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding-block: var(--space-5) var(--space-8);
+  padding: var(--space-5) var(--gutter) var(--space-7);
+}
+
+@media (min-width: 60rem) {
+  .staff-main {
+    padding: var(--space-6) var(--space-7) var(--space-7);
+  }
 }
 
 .staff-view {
@@ -1199,15 +1066,38 @@ textarea.input {
   gap: var(--space-4);
 }
 
+/* Schedule header: the date (big) with the one "Book appointment" action. */
 .view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width-strong) solid var(--color-text);
+}
+
+.view-head__text {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-1);
 }
 
 .view-head__title {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-stretch: normal;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.view-head__date {
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
   font-size: var(--font-size-xl);
-  letter-spacing: var(--letter-spacing-display);
+  font-weight: var(--font-weight-display);
+  line-height: 0.95;
 }
 
 .view-head__meta {
@@ -1215,29 +1105,13 @@ textarea.input {
   font-size: var(--font-size-sm);
 }
 
-.view-head__action {
-  margin-top: var(--space-3);
-}
-
 @media (min-width: 48rem) {
-  .view-head {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "title action"
-      "meta action";
-    align-items: center;
-  }
-
-  .view-head__title { grid-area: title; }
-  .view-head__meta { grid-area: meta; }
-
-  .view-head__action {
-    grid-area: action;
-    margin-top: 0;
+  .view-head__date {
+    font-size: var(--font-size-display);
   }
 }
 
-/* ---------- Filters: a segmented control built from native radio buttons ---------- */
+/* ---------- Filters: native radios as a segmented control ---------- */
 .filters {
   display: grid;
   gap: var(--space-2);
@@ -1253,7 +1127,6 @@ textarea.input {
 }
 
 .filters__list {
-  /* Phones: segments share the width but size to their text, so "Upcoming 12" never clips. */
   display: flex;
   border: var(--border-width) solid var(--color-line-strong);
   border-radius: var(--radius-sm);
@@ -1267,13 +1140,6 @@ textarea.input {
 
 .filters__item + .filters__item {
   border-left: var(--border-width) solid var(--color-line-strong);
-}
-
-.filters__input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
 }
 
 .filters__label {
@@ -1294,10 +1160,9 @@ textarea.input {
   background: var(--color-surface-sunk);
 }
 
-/* Selected filter: green fill, bold, and a check mark (not color alone). */
 .filters__input:checked + .filters__label {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-text);
+  color: var(--color-on-tag);
   font-weight: var(--font-weight-bold);
 }
 
@@ -1340,10 +1205,11 @@ textarea.input {
   }
 }
 
-/* ---------- Schedule ---------- */
+/* ---------- The appointment book ----------
+   Days are ledger sections; each row is  time | client and service | status and actions. */
 .schedule {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-6);
 }
 
 .day {
@@ -1357,40 +1223,21 @@ textarea.input {
   gap: var(--space-1) var(--space-3);
   padding-bottom: var(--space-2);
   border-bottom: var(--border-width-strong) solid var(--color-text);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-lg);
+  text-transform: uppercase;
 }
 
 .day__count {
+  margin-left: auto;
   color: var(--color-text-muted);
   font-family: var(--font-body);
+  font-stretch: normal;
   font-size: var(--font-size-sm);
-}
-
-/* Tags: small uppercase monospace labels (Iron & Ivy style). Text, never buttons. */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--space-2);
-  font-family: var(--font-label);
-  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-normal);
-  letter-spacing: var(--letter-spacing-tag);
-  line-height: 1.6;
-  text-transform: uppercase;
-  white-space: nowrap;
+  text-transform: none;
 }
 
-.tag--outline {
-  border: var(--border-width) solid currentColor;
-}
-
-.tag--next {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-/* Phone: one stacked entry per appointment, in reading order
-   time -> name -> service -> contact -> note -> status/actions. */
+/* Phone: time on top, then client, service, contact, and the actions wrap below. */
 .appt {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1402,44 +1249,51 @@ textarea.input {
     "note"
     "actions";
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-2);
   border-bottom: var(--border-width) solid var(--color-line);
 }
 
-/* "Next up": a green bar down the left edge plus the tag in the name line. */
 .appt--next {
   background: var(--color-surface);
-  box-shadow: inset var(--space-1) 0 0 var(--color-accent);
 }
 
 .appt__time {
   grid-area: time;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
+  gap: var(--space-1) var(--space-2);
+}
+
+.appt__clock {
+  font-family: var(--font-display);
+  font-stretch: var(--font-display-stretch);
+  font-size: var(--font-size-time);
+  font-weight: var(--font-weight-display);
+  line-height: 1;
 }
 
 .appt__end {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
+}
+
+/* "Next up" marker: a small green tag with a pointer, attached to the time. */
+.appt__marker {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.appt__marker::before {
+  content: "▸ ";
 }
 
 .appt__name {
   grid-area: name;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
   font-family: var(--font-body);
+  font-stretch: normal;
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
-}
-
-.appt__client {
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -1448,7 +1302,6 @@ textarea.input {
   font-size: var(--font-size-sm);
 }
 
-/* Secondary details get less weight: smaller and sage. */
 .appt__contact {
   grid-area: contact;
   display: flex;
@@ -1476,17 +1329,16 @@ textarea.input {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  margin-top: var(--space-1);
+  margin-top: var(--space-2);
 }
 
-/* Served rows step back visually; the status label says why. */
-.appt--served .appt__time,
+.appt--served .appt__clock,
 .appt--served .appt__service {
   color: var(--color-text-muted);
 }
 
-/* Status labels: tinted, uppercase, no border or underline, so they don't look clickable. */
-.status {
+/* Status labels: tinted, uppercase, square corners, no underline: they don't look clickable. */
+.label {
   display: inline-flex;
   align-items: center;
   min-height: var(--space-6);
@@ -1497,17 +1349,17 @@ textarea.input {
   text-transform: uppercase;
 }
 
-.status--served {
+.label--served {
   background: var(--color-accent-tint);
   color: var(--color-success);
 }
 
-.status--pending {
+.label--pending {
   background: var(--color-surface-sunk);
   color: var(--color-text);
 }
 
-/* Tablet: time | details stacked | actions. Times stay in one aligned column. */
+/* Tablet and up: the strong time column on the left, ruled off from the rest of the row. */
 @media (min-width: 48rem) {
   .appt {
     grid-template-columns: var(--staff-time-width) minmax(0, 1fr) auto;
@@ -1516,57 +1368,40 @@ textarea.input {
       "time service actions"
       "time contact actions"
       "time note actions";
-    column-gap: var(--space-4);
-    row-gap: 0;
+    column-gap: var(--space-5);
+    row-gap: var(--space-1);
     align-items: center;
+    padding-inline: 0 var(--space-2);
   }
 
   .appt__time {
     flex-direction: column;
-    align-self: start;
-    gap: 0;
+    align-items: flex-start;
+    align-self: stretch;
+    gap: var(--space-1);
+    padding: 0 var(--space-3);
+    border-right: var(--border-width) solid var(--color-line-strong);
   }
 
   .appt__actions {
     justify-content: flex-end;
+    max-width: 22rem;
     margin-top: 0;
   }
 }
 
-/* Desktop: contact details get their own column so each row stays two lines tall. */
-@media (min-width: 60rem) {
-  .appt {
-    grid-template-columns: var(--staff-time-width) minmax(0, 1.2fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      "time name contact actions"
-      "time service note actions";
-  }
-}
-
-/* ---------- Empty states ---------- */
-.empty-state {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-5);
-  border: var(--border-width) dashed var(--color-line-strong);
-  background: var(--color-surface);
-}
-
-.empty-state__title {
-  font-size: var(--font-size-lg);
-}
-
-.empty-state__text {
-  max-width: 34rem;
-  color: var(--color-text-muted);
-}
-
-.empty-state__actions {
+/* ---------- Empty schedule: one compact line where the rows would be ---------- */
+.schedule-empty {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.schedule-empty__text {
+  font-weight: var(--font-weight-medium);
 }
 
 /* ---------- Setup and unlock cards ---------- */
@@ -1582,37 +1417,37 @@ textarea.input {
 }
 
 .panel__title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-xl);
 }
 
 .panel .field {
   max-width: none;
 }
 
-/* ---------- Revenue view ---------- */
+/* ---------- Revenue module ---------- */
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
-  gap: var(--space-3);
+  border-top: var(--border-width) solid var(--color-line);
+  border-left: var(--border-width) solid var(--color-line);
 }
 
 .kpi {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-line);
-  border-top: var(--space-1) solid var(--color-line-strong);
+  border-right: var(--border-width) solid var(--color-line);
+  border-bottom: var(--border-width) solid var(--color-line);
   background: var(--color-surface);
 }
 
-/* Earned = solid green top edge; Expected = dashed. Matches the chart's solid/outlined bars. */
+/* Earned = solid green top edge; Expected = dashed, matching the chart's bars. */
 .kpi--earned {
-  border-top-color: var(--color-accent);
+  box-shadow: inset 0 var(--space-1) 0 var(--color-accent);
 }
 
 .kpi--expected {
-  border-top-style: dashed;
-  border-top-color: var(--color-accent);
+  border-top: var(--space-1) dashed var(--color-accent);
 }
 
 .kpi__label {
@@ -1622,7 +1457,9 @@ textarea.input {
 
 .kpi__value {
   font-family: var(--font-display);
-  font-size: var(--font-size-lg);
+  font-stretch: var(--font-display-stretch);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-display);
 }
 
 .revenue-grid {
@@ -1630,7 +1467,7 @@ textarea.input {
   gap: var(--space-4);
 }
 
-@media (min-width: 60rem) {
+@media (min-width: 70rem) {
   .revenue-grid {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     align-items: start;
@@ -1647,7 +1484,9 @@ textarea.input {
 
 .card__title {
   font-family: var(--font-display);
-  font-size: var(--font-size-md);
+  font-stretch: var(--font-display-stretch);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-display);
 }
 
 .chart {
@@ -1666,7 +1505,6 @@ textarea.input {
   fill: var(--color-accent);
 }
 
-/* Expected (booked, not served): outline only, so it differs by shape as well as color. */
 .chart__booked {
   fill: var(--color-surface);
   stroke: var(--color-accent);
@@ -1755,30 +1593,16 @@ textarea.input {
   font-size: var(--font-size-sm);
 }
 
-/* ---------- Footer and dialog ---------- */
 .owner-footer {
-  padding-block: var(--space-5);
+  padding: var(--space-4) var(--gutter);
   border-top: var(--border-width) solid var(--color-line);
   color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
 }
 
-.dialog {
-  width: min(28rem, 100% - 2 * var(--gutter));
-  padding: var(--space-5);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-danger);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.dialog::backdrop {
-  background: var(--color-backdrop);
-}
-
-.dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-3);
+@media (min-width: 60rem) {
+  .owner-footer {
+    grid-column: 2;
+    padding-inline: var(--space-7);
+  }
 }
