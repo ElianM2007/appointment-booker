@@ -6,34 +6,44 @@
    ========================================================================== */
 
 :root {
-  /* ----- Color: light theme (warm ivory, near-black ink, one burgundy accent) -----
-     Contrast measured (WCAG formula) against --color-bg #f7f2e9:
-       ink 16.0:1, muted 7.0:1, accent text 9.2:1, danger 7.3:1,
-       white on accent 10.2:1, control border 3.6:1 (non-text, needs 3:1). */
-  --color-bg: #f7f2e9;            /* warm ivory page */
-  --color-surface: #fffcf6;       /* paper for grouped panels */
-  --color-surface-sunk: #efe7da;  /* quiet fills (hover, stat tiles) */
-  --color-text: #1b1714;          /* near-black ink */
-  --color-text-muted: #5a5048;
-  --color-line: #d9cebe;          /* fine decorative dividers */
-  --color-line-strong: #8f8376;   /* input and control borders */
-  --color-accent: #7a1f2b;        /* deep burgundy: main action + selected */
-  --color-accent-hover: #5c1520;
-  --color-on-accent: #ffffff;
-  --color-accent-tint: #f2e1df;   /* background of a selected choice */
-  --color-danger: #9b1c1c;
-  --color-danger-bg: #fbeaea;
-  --color-success: #1f5e3b;
-  --color-focus: #1b1714;         /* focus ring = ink, visible on ivory and on burgundy (offset) */
-  --color-backdrop: rgb(27 23 20 / 0.6);
-  --color-hero-panel: #7a1f2b;    /* typographic hero panel */
-  --color-on-hero-panel: #fbf3ea;
+  /* ----- Color: barbershop palette (art direction: "Iron & Ivy"), semantic names -----
+     Every pair below was measured with the WCAG formula (AA needs 4.5:1 text, 3:1 non-text):
+       ink #12190F on ivory 15.9:1 · muted sage #546556 on ivory 5.5:1
+       forest green text #334A30 on ivory 8.6:1 · ivory on green button 9.2:1
+       deep red #93130F on ivory 8.0:1 · ivory on red 8.5:1 · red on red tint 7.3:1
+       green on green tint 7.8:1 · ivory on ink tag 15.9:1 · control border 3.4:1 */
+  --color-bg: #f5f1e6;            /* warm ivory page */
+  --color-surface: #fbf8f0;       /* paper for grouped panels and rows */
+  --color-surface-sunk: #ebe6d8;  /* quiet fills (hover, segmented control) */
+  --color-text: #12190f;          /* near-black ink: primary text */
+  --color-text-muted: #546556;    /* sage: secondary details (email, hints) */
+  --color-line: #d9d3c3;          /* fine dividers between rows */
+  --color-line-strong: #7d8574;   /* input and control borders */
+  --color-accent: #334a30;        /* forest green: the primary call to action + selected */
+  --color-accent-hover: #22331f;
+  --color-on-accent: #fbf8f0;
+  --color-accent-tint: #e2e8da;   /* background of a selected choice / "Served" status */
+  --color-danger: #93130f;        /* deep red: destructive actions and errors ONLY */
+  --color-danger-hover: #640906;
+  --color-on-danger: #fbf8f0;
+  --color-danger-bg: #f6e3df;
+  --color-success: #334a30;       /* "Served" status text (paired with a check mark + label) */
+  --color-tag: #12190f;           /* dark tag labels ("Next up", wordmark) */
+  --color-on-tag: #f5f1e6;
+  --color-decor: #8aa37e;         /* light sage: decoration only, never text */
+  --color-focus: #12190f;         /* focus ring = ink, visible on ivory and next to green */
+  --color-backdrop: rgb(18 25 15 / 0.6);
+  --color-hero-panel: #334a30;    /* typographic hero panel (storefront) */
+  --color-on-hero-panel: #fbf8f0;
 
   /* ----- Typography ----- */
-  /* Editorial serif for display. All are system fonts, so nothing is downloaded. */
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
-  /* Readable sans for controls, prices and body text. */
+  /* Barbershop display: Rockwell is a slab serif used on classic shop signage. It ships with
+     Windows and macOS, so nothing is downloaded; Georgia is the fallback. */
+  --font-display: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Heading", Georgia, serif;
+  /* Readable sans for names, controls, prices and body text. */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Small uppercase tags ("NEXT UP", "SERVED", eyebrows), like the Iron & Ivy labels. */
+  --font-label: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
   --font-size-xs: 0.8125rem;
   --font-size-sm: 0.875rem;
@@ -48,6 +58,8 @@
   --line-height: 1.55;
   --line-height-tight: 1.15;
   --letter-spacing-caps: 0.16em;
+  --letter-spacing-tag: 0.08em;
+  --letter-spacing-display: -0.01em;
 
   /* ----- Space (4px based scale) ----- */
   --space-1: 0.25rem;
@@ -76,7 +88,8 @@
   --gutter: clamp(1rem, 4vw, 2.5rem);  /* side padding; 16px on a 375px phone */
   --narrow-width: 28rem;
   --summary-width: 20rem;
-  --sidebar-width: 20rem;            /* owner revenue panel */
+  --staff-time-width: 6.5rem;        /* aligned time column in the schedule */
+  --stripe-height: 0.375rem;         /* barber-stripe band on the staff bar */
   --target-size: 2.75rem;            /* 44px minimum touch target */
   --header-height: 4.5rem;
 

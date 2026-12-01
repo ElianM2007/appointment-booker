@@ -21,10 +21,11 @@
   color: var(--color-bg);
 }
 
-/* ---------- Wordmark: italic serif "Northside" + spaced caps "STUDIO" ---------- */
+/* ---------- Wordmark: slab-serif "NORTHSIDE" + dark monospace tag "STUDIO" ----------
+   Barbershop-sign treatment inspired by the Iron & Ivy identity, with our own shop name. */
 .wordmark {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
   color: var(--color-text);
   text-decoration: none;
@@ -38,21 +39,23 @@
 .wordmark__name {
   font-family: var(--font-display);
   font-size: var(--font-size-lg);
-  font-style: italic;
-  letter-spacing: -0.01em;
-}
-
-.wordmark__studio {
-  padding-left: var(--space-2);
-  border-left: var(--border-width-strong) solid var(--color-accent);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
+  letter-spacing: var(--letter-spacing-tag);
   text-transform: uppercase;
 }
 
-.wordmark--small .wordmark__name {
+.wordmark__studio {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-tag);
+  color: var(--color-on-tag);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.wordmark--small .wordmark__name,
+.wordmark--staff .wordmark__name {
   font-size: var(--font-size-md);
 }
 
@@ -122,16 +125,64 @@
   font-size: var(--font-size-sm);
 }
 
+/* Secondary: outlined forest green. For per-row actions like "Mark as served". */
+.button--secondary {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.button--secondary:hover {
+  background: var(--color-accent-tint);
+  color: var(--color-accent-hover);
+}
+
+/* Text: no box, underlined. For lower-priority actions like "Undo" and filter shortcuts. */
+.button--text {
+  border-color: transparent;
+  background: none;
+  padding-inline: var(--space-2);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.button--text:hover {
+  background: var(--color-surface-sunk);
+  text-decoration: underline;
+}
+
+/* Quiet destructive: red text, no box, so "Cancel appointment" doesn't compete. */
+.button--text-danger {
+  border-color: transparent;
+  background: none;
+  padding-inline: var(--space-2);
+  color: var(--color-danger);
+  font-weight: var(--font-weight-normal);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.button--text-danger:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-hover);
+}
+
+/* Quiet outlined: tools such as Lock. */
+.button--quiet {
+  border-color: var(--color-line-strong);
+}
+
+/* Filled red: only for the final "yes, delete" in a confirmation dialog. */
 .button--danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
-  color: var(--color-surface);
+  color: var(--color-on-danger);
 }
 
 .button--danger:hover {
-  background: var(--color-danger);
-  color: var(--color-surface);
-  text-decoration: underline;
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+  color: var(--color-on-danger);
 }
 
 .button:disabled {
@@ -232,8 +283,14 @@
     white-space: nowrap;
   }
 
+  /* The uppercase slab wordmark is wide: shrink it so the header CTA always fits at 375px. */
   .wordmark__name {
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-base);
+    letter-spacing: 0.02em;
+  }
+
+  .site-nav__link {
+    padding-inline: var(--space-2);
   }
 }
 
@@ -1014,61 +1071,505 @@ textarea.input {
 }
 
 /* ==========================================================================
-   Owner workspace (owner.html)
+   Staff dashboard (owner.html)
+   Priority on screen: Appointments heading + "Book appointment" -> filters -> the list.
    ========================================================================== */
 
-.owner-bar {
+/* ---------- Staff bar ---------- */
+.staff-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-5);
-  min-height: var(--header-height);
+  padding-top: var(--stripe-height);
   border-bottom: var(--border-width) solid var(--color-line);
   background: var(--color-surface);
 }
 
-.owner-bar__label {
+/* A thin barber-pole stripe along the top: decoration only (green and ivory tokens;
+   red stays reserved for destructive actions and errors). */
+.staff-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--stripe-height);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-accent) 0 var(--space-3),
+    var(--color-surface) var(--space-3) var(--space-5)
+  );
+}
+
+.staff-bar .wordmark {
+  min-height: var(--header-height);
+}
+
+.staff-bar__role {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-line-strong);
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.staff-bar__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-left: auto;
+}
+
+.staff-bar__site {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+/* Staff navigation: the current view is bold with a green bar under it (not color alone). */
+.staff-nav__list {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.staff-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--header-height);
+  padding-inline: var(--space-4);
+  border-bottom: var(--space-1) solid transparent;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+}
+
+.staff-nav__link:hover {
+  color: var(--color-text);
+  border-bottom-color: var(--color-line-strong);
+}
+
+.staff-nav__link[aria-current="page"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Phones: brand + tools on the first line, the two views as full-width tabs below. */
+@media (max-width: 47.99rem) {
+  .staff-bar__role,
+  .staff-bar__site {
+    display: none;
+  }
+
+  .staff-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .staff-nav__list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .staff-nav__link {
+    justify-content: center;
+    min-height: var(--target-size);
+  }
+
+  .staff-bar .wordmark {
+    min-height: var(--target-size);
+  }
+}
+
+/* ---------- Main area and view heading ---------- */
+.staff-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--space-8);
+}
+
+.staff-view {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.view-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+}
+
+.view-head__title {
+  font-size: var(--font-size-xl);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.view-head__meta {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
 
-.owner-bar__nav {
-  margin-left: auto;
+.view-head__action {
+  margin-top: var(--space-3);
 }
 
-.owner-bar__nav a {
+@media (min-width: 48rem) {
+  .view-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title action"
+      "meta action";
+    align-items: center;
+  }
+
+  .view-head__title { grid-area: title; }
+  .view-head__meta { grid-area: meta; }
+
+  .view-head__action {
+    grid-area: action;
+    margin-top: 0;
+  }
+}
+
+/* ---------- Filters: a segmented control built from native radio buttons ---------- */
+.filters {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.filters__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.filters__list {
+  /* Phones: segments share the width but size to their text, so "Upcoming 12" never clips. */
+  display: flex;
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.filters__item {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+.filters__item + .filters__item {
+  border-left: var(--border-width) solid var(--color-line-strong);
+}
+
+.filters__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.filters__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: var(--target-size);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filters__label:hover {
+  background: var(--color-surface-sunk);
+}
+
+/* Selected filter: green fill, bold, and a check mark (not color alone). */
+.filters__input:checked + .filters__label {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.filters__input:checked + .filters__label::before {
+  content: "✓";
+}
+
+.filters__input:focus-visible + .filters__label {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.filters__count {
+  min-width: 1.5em;
+  padding: 0 var(--space-1);
+  border: var(--border-width) solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+
+.filters__count:empty {
+  display: none;
+}
+
+.filters__help {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 48rem) {
+  .filters__list {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .filters__label {
+    padding-inline: var(--space-5);
+  }
+}
+
+/* ---------- Schedule ---------- */
+.schedule {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.day {
+  display: grid;
+}
+
+.day__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width-strong) solid var(--color-text);
+  font-size: var(--font-size-md);
+}
+
+.day__count {
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+}
+
+/* Tags: small uppercase monospace labels (Iron & Ivy style). Text, never buttons. */
+.tag {
   display: inline-flex;
   align-items: center;
-  min-height: var(--target-size);
+  padding: 0 var(--space-2);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+  letter-spacing: var(--letter-spacing-tag);
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-.owner {
+.tag--outline {
+  border: var(--border-width) solid currentColor;
+}
+
+.tag--next {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+/* Phone: one stacked entry per appointment, in reading order
+   time -> name -> service -> contact -> note -> status/actions. */
+.appt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "time"
+    "name"
+    "service"
+    "contact"
+    "note"
+    "actions";
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+/* "Next up": a green bar down the left edge plus the tag in the name line. */
+.appt--next {
+  background: var(--color-surface);
+  box-shadow: inset var(--space-1) 0 0 var(--color-accent);
+}
+
+.appt__time {
+  grid-area: time;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding-block: var(--space-6) var(--space-8);
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
 }
 
-.owner__head {
+.appt__end {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-normal);
+}
+
+.appt__name {
+  grid-area: name;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-1) var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
 }
 
-.owner__title {
-  font-size: var(--font-size-xl);
+.appt__client {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.owner__date {
+.appt__service {
+  grid-area: service;
+  font-size: var(--font-size-sm);
+}
+
+/* Secondary details get less weight: smaller and sage. */
+.appt__contact {
+  grid-area: contact;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.appt__contact > * {
+  min-width: 0;
+}
+
+.appt__note {
+  grid-area: note;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.appt__actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* Served rows step back visually; the status label says why. */
+.appt--served .appt__time,
+.appt--served .appt__service {
   color: var(--color-text-muted);
 }
 
-.owner__lock {
-  margin-left: auto;
+/* Status labels: tinted, uppercase, no border or underline, so they don't look clickable. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
 }
 
-/* Setup and unlock cards */
+.status--served {
+  background: var(--color-accent-tint);
+  color: var(--color-success);
+}
+
+.status--pending {
+  background: var(--color-surface-sunk);
+  color: var(--color-text);
+}
+
+/* Tablet: time | details stacked | actions. Times stay in one aligned column. */
+@media (min-width: 48rem) {
+  .appt {
+    grid-template-columns: var(--staff-time-width) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time name actions"
+      "time service actions"
+      "time contact actions"
+      "time note actions";
+    column-gap: var(--space-4);
+    row-gap: 0;
+    align-items: center;
+  }
+
+  .appt__time {
+    flex-direction: column;
+    align-self: start;
+    gap: 0;
+  }
+
+  .appt__actions {
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+}
+
+/* Desktop: contact details get their own column so each row stays two lines tall. */
+@media (min-width: 60rem) {
+  .appt {
+    grid-template-columns: var(--staff-time-width) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time name contact actions"
+      "time service note actions";
+  }
+}
+
+/* ---------- Empty states ---------- */
+.empty-state {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border: var(--border-width) dashed var(--color-line-strong);
+  background: var(--color-surface);
+}
+
+.empty-state__title {
+  font-size: var(--font-size-lg);
+}
+
+.empty-state__text {
+  max-width: 34rem;
+  color: var(--color-text-muted);
+}
+
+.empty-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ---------- Setup and unlock cards ---------- */
 .panel {
   display: grid;
   gap: var(--space-4);
@@ -1088,353 +1589,65 @@ textarea.input {
   max-width: none;
 }
 
-/* Dashboard. Phone: schedule first, revenue after.
-   Desktop: revenue panel on the LEFT, schedule (next, totals, agenda) on the right. */
-.dashboard {
+/* ---------- Revenue view ---------- */
+.kpis {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-7);
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: var(--space-3);
+}
+
+.kpi {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  border-top: var(--space-1) solid var(--color-line-strong);
+  background: var(--color-surface);
+}
+
+/* Earned = solid green top edge; Expected = dashed. Matches the chart's solid/outlined bars. */
+.kpi--earned {
+  border-top-color: var(--color-accent);
+}
+
+.kpi--expected {
+  border-top-style: dashed;
+  border-top-color: var(--color-accent);
+}
+
+.kpi__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.kpi__value {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+}
+
+.revenue-grid {
+  display: grid;
+  gap: var(--space-4);
 }
 
 @media (min-width: 60rem) {
-  .dashboard {
-    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-    column-gap: var(--space-7);
-    align-items: start;
-  }
-
-  .revenue {
-    grid-column: 1;
-    grid-row: 1;
-    position: sticky;
-    top: var(--space-5);
-  }
-
-  .dashboard__main {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
-
-/* The schedule column sizes its own pieces from its width (container queries),
-   because with the sidebar it is narrower than the window. */
-.dashboard__main {
-  display: grid;
-  gap: var(--space-6);
-  container-type: inline-size;
-}
-
-.dashboard__top {
-  display: grid;
-  gap: var(--space-5);
-}
-
-@container (min-width: 46rem) {
-  .dashboard__top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: stretch;
-  }
-}
-
-.next {
-  display: grid;
-  align-content: start;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border-left: var(--space-1) solid var(--color-accent);
-  background: var(--color-surface);
-}
-
-.next__title {
-  font-family: var(--font-body);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-}
-
-.next__time {
-  font-family: var(--font-display);
-  font-size: var(--font-size-xl);
-  line-height: var(--line-height-tight);
-}
-
-.next__when {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
-}
-
-.next__detail {
-  color: var(--color-text-muted);
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: var(--border-width) solid var(--color-text);
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-4) var(--space-3);
-}
-
-.stat + .stat {
-  border-left: var(--border-width) solid var(--color-line);
-}
-
-.stat__value {
-  font-family: var(--font-display);
-  font-size: var(--font-size-xl);
-  line-height: 1;
-}
-
-.stat__label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-/* Agenda */
-.agenda {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.agenda__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-  padding-bottom: var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-text);
-}
-
-.agenda__filter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.agenda__filter label {
-  font-weight: var(--font-weight-bold);
-}
-
-.select {
-  min-height: var(--target-size);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-}
-
-.agenda__days {
-  display: grid;
-  gap: var(--space-7);
-}
-
-.agenda-day {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.agenda-day__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2) var(--space-3);
-  font-size: var(--font-size-lg);
-}
-
-.agenda-day__tag {
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--color-accent);
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-caps);
-  text-transform: uppercase;
-}
-
-.agenda-day__count {
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-}
-
-.agenda-day__list {
-  border-top: var(--border-width) solid var(--color-line);
-}
-
-/* Phone: each appointment is a small stacked entry with the time and action on top. */
-.appt {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "time actions"
-    "service service"
-    "customer customer"
-    "contact contact"
-    "note note";
-  gap: var(--space-1) var(--space-4);
-  padding-block: var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-line);
-}
-
-.appt__time {
-  grid-area: time;
-  font-weight: var(--font-weight-bold);
-}
-
-.appt__end {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-normal);
-}
-
-.appt__service {
-  grid-area: service;
-  font-size: var(--font-size-md);
-}
-
-.appt__duration {
-  color: var(--color-text-muted);
-  font-family: var(--font-body);
-  font-size: var(--font-size-sm);
-}
-
-.appt__customer {
-  grid-area: customer;
-  font-weight: var(--font-weight-medium);
-}
-
-.appt__contact {
-  grid-area: contact;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
-}
-
-.appt__note {
-  grid-area: note;
-  font-size: var(--font-size-sm);
-  overflow-wrap: anywhere;
-}
-
-.appt__actions {
-  grid-area: actions;
-  align-self: start;
-}
-
-/* Wide enough schedule column: one aligned row per appointment. */
-@container (min-width: 40rem) {
-  .appt {
-    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      "time service contact actions"
-      "time customer note actions";
+  .revenue-grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     align-items: start;
   }
 }
 
-/* Empty states */
-.empty-state {
+.card {
   display: grid;
-  justify-items: start;
   gap: var(--space-3);
-  padding: var(--space-7) var(--space-5);
-  border: var(--border-width) dashed var(--color-line-strong);
-}
-
-.empty-state__title {
-  font-size: var(--font-size-lg);
-}
-
-.empty-state__text {
-  max-width: 34rem;
-  color: var(--color-text-muted);
-}
-
-.owner-footer {
-  padding-block: var(--space-5);
-  border-top: var(--border-width) solid var(--color-line);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-/* ---------- Dialog ---------- */
-.dialog {
-  width: min(28rem, 100% - 2 * var(--gutter));
   padding: var(--space-5);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-accent);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.dialog::backdrop {
-  background: var(--color-backdrop);
-}
-
-.dialog__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-/* ---------- Revenue panel (owner, left side on desktop) ---------- */
-.revenue {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-top: var(--space-1) solid var(--color-accent);
+  border: var(--border-width) solid var(--color-line);
   background: var(--color-surface);
 }
 
-.revenue__title {
-  font-size: var(--font-size-lg);
-}
-
-.revenue__stats {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto; /* label left, number right */
-  align-items: baseline;
-  gap: var(--space-2) var(--space-4);
-  padding-block: var(--space-3);
-  border-block: var(--border-width) solid var(--color-line);
-}
-
-.revenue__stats dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.revenue__stats dd {
+.card__title {
   font-family: var(--font-display);
   font-size: var(--font-size-md);
-  text-align: right;
-}
-
-.revenue__chart {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.revenue__caption {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }
 
 .chart {
@@ -1453,7 +1666,7 @@ textarea.input {
   fill: var(--color-accent);
 }
 
-/* Booked but not served: outline only, so it differs by shape as well as color. */
+/* Expected (booked, not served): outline only, so it differs by shape as well as color. */
 .chart__booked {
   fill: var(--color-surface);
   stroke: var(--color-accent);
@@ -1508,16 +1721,6 @@ textarea.input {
   background: var(--color-surface);
 }
 
-.revenue__table-toggle {
-  display: flex;
-  align-items: center;
-  min-height: var(--target-size);
-  color: var(--color-accent);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -1541,39 +1744,41 @@ textarea.input {
 }
 
 .unmarked {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-left: var(--border-width-strong) solid var(--color-accent);
   background: var(--color-accent-tint);
   font-size: var(--font-size-sm);
 }
 
-/* ---------- Served badge in the agenda ---------- */
-.appt__actions {
+/* ---------- Footer and dialog ---------- */
+.owner-footer {
+  padding-block: var(--space-5);
+  border-top: var(--border-width) solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.dialog {
+  width: min(28rem, 100% - 2 * var(--gutter));
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-top: var(--space-1) solid var(--color-danger);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.dialog__actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-6);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid currentColor;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-}
-
-.badge--served {
-  color: var(--color-success);
-}
-
-.appt--served .appt__time,
-.appt--served .appt__service {
-  color: var(--color-text-muted);
+  gap: var(--space-3);
 }

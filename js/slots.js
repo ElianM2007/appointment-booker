@@ -100,6 +100,23 @@ export function findNextOpenDate({ business, service, fromISO, bookings, now = n
   return null;
 }
 
+/**
+ * Is this booking still waiting for the barber?
+ * Active = NOT marked as served AND its end time hasn't passed yet.
+ *
+ * Why both rules: a served booking is finished work, so it must not appear under
+ * "Upcoming" or get the "Next up" label (that was the bug in the professor's screenshot).
+ * We compare with the END time, not the start, so a client who is in the chair right now
+ * still counts until the barber marks them served or their slot is over.
+ * Cancelled bookings are deleted from storage, so they can never be active.
+ */
+export function isActiveBooking(booking, now = new Date()) {
+  if (booking.servedAt) return false;
+  const today = toISODate(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return booking.date > today || (booking.date === today && booking.end > nowMinutes);
+}
+
 /** 570 -> "9:30 AM" in the visitor's locale. */
 export function formatTime(minutes) {
   const date = new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60);

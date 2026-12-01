@@ -166,7 +166,45 @@ process). On Ctrl+C, Windows may also ask "Terminate batch job (Y/N)?"; either a
 Test bookings were made in the built-in browser and erased; nothing was written to the
 default browser's storage.
 
-## 6. Not verified
+## 6. Update 2026-11-30: staff dashboard redesign (professor feedback)
+
+Feedback: Revenue and Next Appointment looked more important than the list; calls to action were unclear;
+the identity should feel like a barbershop. Changes: two staff views (Appointments default, Revenue),
+"Next up" label on one row, one filled "Book appointment" button, row actions with specific verbs,
+barbershop tokens (ink `#12190F`, forest green `#334A30`, deep red `#93130F`, warm ivory).
+
+Bug fixed: "Upcoming" used `date >= today`, so served appointments stayed in it. It now uses
+`isActiveBooking` (not served and not over), shared with "Next up" and "Upcoming revenue".
+
+Tested in the built-in browser on `http://127.0.0.1:8000` (server started with `start.cmd --no-browser`),
+with 10 encrypted sample bookings plus one made through the booking flow. Test data erased afterwards.
+
+| Check | Observed |
+| --- | --- |
+| Empty schedule | "No appointments yet" + "Book appointment" link (only next step offered) |
+| Upcoming filter | Excluded the served booking (Ana, 10:00) and the finished-unmarked one (Bo, 3:00 PM); showed 2 tonight + 3 later |
+| Today filter | All 4 of today's bookings, with "✓ Served" / "Finished · not marked" statuses |
+| Past filter | Earlier days newest first; no "Next up" label |
+| Next up | Exactly one row (earliest active booking, 8:30 PM) in Upcoming and Today |
+| First row visible (1440×900) | First appointment's action button ends at 386 px, no scrolling |
+| Book appointment | Opened `index.html#book` at the Service step (new tab in a normal browser; the test pane opens it in the same tab); booked Haircut Tue Dec 1 10:30; it appeared in Upcoming (5 → 6) |
+| Mark as served (keyboard, Enter) | Row left Upcoming (6 → 5), Next up moved to the next client, focus moved to the filter, announcement says where it went; under Today the row shows "✓ Served" + "Undo" and no Next up |
+| Revenue after serving | Earned $160 → $195, expected $310 → $275, served 3 → 4, average $53.33 → $48.75 (hand-checked) |
+| Undo | Row back to "Mark as served" (focused), Next up back on that row, Revenue back to $160 / $310 |
+| Cancel appointment | Dialog "Cancel this appointment?" with "Keep appointment" focused; Keep changed nothing; confirming deleted it (11 → 10), Next up moved, expected $310 → $275, dialog text cleared |
+| Keyboard | Tab order: skip link, wordmark, Appointments [current], Revenue, Book appointment, filter group (one stop, arrow keys switch), row actions in reading order; Enter on Revenue focuses its heading; browser Back returns to Appointments |
+| Lock | No client text in the DOM, staff nav hidden, typing `#revenue` while locked still shows only the unlock form |
+| 375 px | No horizontal overflow; reading order time → Next up → name → service → contact → note → actions; long name and long email wrap; filter labels not clipped (fixed during testing) |
+| 768 px | Three-column rows (time / details / actions) after fixing a cramped four-column layout |
+| Revenue chart | Drawn at its real width (fixed oversized labels found during testing): 13 px labels at 375 px and 1440 px |
+| Storefront with new tokens | 1440 and 375 px checked; fixed a 17 px header overflow at 375 px caused by the wider wordmark |
+| Contrast | 24 real foreground/background pairs pass AA (lowest: sage on hover fill 4.99:1; borders 3.6:1) |
+| Static scan | No unsafe sinks, inline styles/handlers or `<div>`; CSP identical on both pages |
+
+Not run: real screen readers, Firefox/Safari, a 768 px screenshot of Revenue (only overflow-checked),
+and opening "Book appointment" as a true new tab (the test pane opens links in the same tab).
+
+## 7. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.

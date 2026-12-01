@@ -1,20 +1,29 @@
 /**
- * owner.js: the owner workspace. Built around one question: "What's my next appointment?"
+ * owner.js: the staff dashboard.
  *
- * Three views, picked by render() from state:
- *   no owner record yet        -> setup panel (create passcode)
- *   owner record, locked       -> unlock panel (no customer data on screen)
- *   owner record, unlocked     -> workspace: next appointment, totals, agenda
+ * It answers three questions for a barber at a glance:
+ *   Who am I seeing next?  ->  the "Next up" label on one row
+ *   At what time?          ->  the aligned time column
+ *   What can I do?         ->  one clear action per row ("Mark as served", "Undo", "Cancel appointment")
  *
- * The unlocked private key lives only in memory (state.privateKey) and is
- * non-extractable. Decrypted details live only in state.details (a Map).
- * lock() empties both and removes every customer name from the page.
+ * Screens, picked by render() from state:
+ *   no owner record yet   -> setup panel (create passcode)
+ *   locked                -> unlock panel (no client data on screen, no staff navigation)
+ *   unlocked              -> one of two staff views, chosen by the URL hash:
+ *                              #appointments (default)  or  #revenue
+ *
+ * Shared data rule: nothing is cached. Every render reads getBookings() fresh, and both views
+ * are drawn from that same list. So marking served, undoing, or cancelling in Appointments is
+ * already reflected the moment Revenue is opened (and in other open tabs, via the storage event).
+ *
+ * Security: the unlocked private key lives only in memory (state.privateKey) and decrypted
+ * details only in state.details. lock() empties both and removes every client name from the page.
  */
 'use strict';
 
 import { el, clear, byId, applyBusinessName } from './dom.js';
 import { loadConfig, formatPrice, formatDuration } from './config.js';
-import { formatDate, formatTime, toISODate } from './slots.js';
+import { formatDate, formatTime, toISODate, isActiveBooking } from './slots.js';
 import { getBookings, getOwner, saveOwner, cancelBooking, setServed, resetAll, onExternalChange } from './store.js';
 import { chartMonths, monthlyTotals, revenueSummary, drawChart, fillTable } from './revenue.js';
 import { createOwnerKeys, unlockPrivateKey, unseal } from './crypto.js';
@@ -22,12 +31,21 @@ import { createOwnerKeys, unlockPrivateKey, unseal } from './crypto.js';
 const MIN_PASSCODE = 8;
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 30000;
-const REFRESH_MS = 60000; // re-draw once a minute so "in 25 min" stays true
-const FILTER_TITLES = { upcoming: 'Upcoming appointments', today: 'Today’s appointments', past: 'Past appointments', all: 'All appointments' };
+const REFRESH_MS = 60000; // redraw once a minute: "Next up" moves on as appointments end
+const BOOKING_URL = 'index.html#book';
+
+/** What each filter means. The help text is shown under the filters so nobody has to guess. */
+const FILTERS = {
+  today: 'Everything booked for today, including clients already served.',
+  upcoming: 'Clients still to see: not served yet and not finished.',
+  past: 'Earlier days, newest first.',
+  all: 'Every booking saved on this device.',
+};
+const VIEWS = ['appointments', 'revenue'];
 
 const ui = {
   status: byId('owner-status'),
-  todayLabel: byId('today-label'),
+  nav: byId('staff-nav'),
   lockButton: byId('lock-button'),
   setupPanel: byId('setup-panel'),
   setupForm: byId('setup-form'),
@@ -36,17 +54,19 @@ const ui = {
   unlockForm: byId('unlock-form'),
   unlockError: byId('unlock-error'),
   unlockButton: byId('unlock-button'),
-  dashboard: byId('dashboard'),
-  nextTitle: byId('next-title'),
-  nextBody: byId('next-body'),
-  stats: byId('stats'),
-  agendaTitle: byId('agenda-title'),
-  filter: byId('filter'),
+  appointmentsView: byId('view-appointments'),
+  appointmentsTitle: byId('appointments-title'),
+  todayLabel: byId('today-label'),
+  filterHelp: byId('filter-help'),
+  countToday: byId('count-today'),
+  countUpcoming: byId('count-upcoming'),
   days: byId('agenda-days'),
   empty: byId('agenda-empty'),
   emptyTitle: byId('empty-title'),
   emptyText: byId('empty-text'),
   emptyAction: byId('empty-action'),
+  revenueView: byId('view-revenue'),
+  revenueTitle: byId('revenue-title'),
   revenueStats: byId('revenue-stats'),
   revenueChart: byId('revenue-chart'),
   revenueRows: byId('revenue-rows'),
@@ -55,20 +75,27 @@ const ui = {
   dialog: byId('confirm-dialog'),
   dialogTitle: byId('dialog-title'),
   dialogText: byId('dialog-text'),
+  dialogKeep: byId('dialog-keep'),
   dialogConfirm: byId('dialog-confirm'),
 };
 
 const state = {
   config: null,
   owner: getOwner(),
-  privateKey: null,      // only set while unlocked
-  filter: 'upcoming',    // 'upcoming' | 'today' | 'past' | 'all'
+  privateKey: null,          // only set while unlocked
+  view: viewFromHash(),      // 'appointments' | 'revenue'
+  filter: 'upcoming',        // 'today' | 'upcoming' | 'past' | 'all'
   failedAttempts: 0,
-  pendingAction: null,   // what the confirm dialog will do: { type: 'cancel', id } or { type: 'reset' }
-  details: new Map(),    // booking id -> decrypted contact details (memory only)
+  pendingAction: null,       // what the confirm dialog will do: { type: 'cancel', id } or { type: 'reset' }
+  details: new Map(),        // booking id -> decrypted contact details (memory only)
 };
 
-/* ---------- helpers ---------- */
+/* ---------- small helpers ---------- */
+
+function viewFromHash() {
+  const view = location.hash.slice(1);
+  return VIEWS.includes(view) ? view : 'appointments';
+}
 
 function announce(message) {
   ui.status.textContent = message;
@@ -83,29 +110,53 @@ const serviceById = (id) => state.config.services.find((service) => service.id =
 const todayISO = () => toISODate(new Date());
 const nowMinutes = () => { const now = new Date(); return now.getHours() * 60 + now.getMinutes(); };
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+const minutesToHHMM = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
+/** Price of a booking in cents, read from services.json (0 if the service was removed). */
+const priceOf = (booking) => serviceById(booking.serviceId)?.priceCents ?? 0;
+const money = (cents) => formatPrice(cents, state.config.business.currency);
+/** Whole dollars for the chart labels ("$455" instead of "$455.00"). */
+const moneyShort = (cents) => new Intl.NumberFormat(undefined, { style: 'currency', currency: state.config.business.currency, maximumFractionDigits: 0 }).format(cents / 100);
+
+/** Existing eligibility rule: a service can be marked as served once its day has come. */
+const canMarkServed = (booking) => booking.date <= todayISO();
+
+const customerName = (booking) => state.details.get(booking.id)?.name ?? 'Unreadable details';
+
+/**
+ * The bookings a filter shows (getBookings() is already sorted by date, then time).
+ *  - today:    the whole day, served or not, so the barber sees the full shift with statuses.
+ *  - upcoming: only ACTIVE bookings (isActiveBooking in slots.js: not served, not over yet).
+ *              Before this redesign "upcoming" meant date >= today, which wrongly kept
+ *              served appointments in the list.
+ *  - past:     earlier days, newest first (most recent is most useful when looking back).
+ *  - all:      everything.
+ */
 function filterBookings(bookings, filter = state.filter) {
   const today = todayISO();
   switch (filter) {
     case 'today': return bookings.filter((booking) => booking.date === today);
-    case 'past': return bookings.filter((booking) => booking.date < today).reverse(); // newest first
+    case 'past': return bookings.filter((booking) => booking.date < today).reverse();
     case 'all': return bookings;
-    default: return bookings.filter((booking) => booking.date >= today);
+    default: return bookings.filter((booking) => isActiveBooking(booking));
   }
 }
 
-/** The first booking that hasn't started yet (bookings are already sorted by date and time). */
-function findNextBooking(bookings) {
-  const today = todayISO();
-  const now = nowMinutes();
-  return bookings.find((booking) => booking.date > today || (booking.date === today && booking.start >= now)) ?? null;
+/**
+ * "Next up" = the earliest ACTIVE booking. Because the list is sorted by date and time, that is
+ * simply the first active one. It returns one id (or null), so the label can only ever be on
+ * ONE row, and a served or cancelled booking can never keep it (served = not active,
+ * cancelled = deleted). If that booking isn't in the current filter, no row shows the label.
+ */
+function findNextUpId(bookings) {
+  return bookings.find((booking) => isActiveBooking(booking))?.id ?? null;
 }
 
-/** "in 45 min", "in 2 hr 10 min", or "Monday, November 30". */
-function whenText(booking) {
-  if (booking.date !== todayISO()) return formatDate(booking.date);
-  const minutes = booking.start - nowMinutes();
-  return minutes <= 0 ? 'Starting now' : `Today, in ${formatDuration(minutes)}`;
+/** Finished appointments not marked yet (their money isn't counted as earned). */
+function unmarkedPast(bookings) {
+  const today = todayISO();
+  const now = nowMinutes();
+  return bookings.filter((booking) => !booking.servedAt && (booking.date < today || (booking.date === today && booking.end <= now)));
 }
 
 /** Decrypt contact details for any booking we haven't decrypted yet. */
@@ -120,139 +171,51 @@ async function decryptAll(bookings) {
   }));
 }
 
-/** Price of a booking in cents, read from services.json (0 if the service was removed). */
-const priceOf = (booking) => serviceById(booking.serviceId)?.priceCents ?? 0;
-const money = (cents) => formatPrice(cents, state.config.business.currency);
-/** Whole dollars for the chart labels ("$455" instead of "$455.00"). */
-const moneyShort = (cents) => new Intl.NumberFormat(undefined, { style: 'currency', currency: state.config.business.currency, maximumFractionDigits: 0 }).format(cents / 100);
+/* ---------- top-level render ---------- */
 
-/** A service can be marked as served once its day has come (today or earlier). */
-const canMarkServed = (booking) => booking.date <= todayISO();
-
-/** Finished appointments the owner hasn't marked yet (their money isn't counted as earned). */
-function unmarkedPast(bookings) {
-  const today = todayISO();
-  const now = nowMinutes();
-  return bookings.filter((booking) => !booking.servedAt && (booking.date < today || (booking.date === today && booking.end <= now)));
-}
-
-const customerName = (booking) => state.details.get(booking.id)?.name ?? 'Unreadable details';
-
-/* ---------- rendering ---------- */
-
+/** Pick the screen from state: setup, unlock, or one of the two staff views. */
 function render() {
-  const view = !state.owner ? 'setup' : state.privateKey ? 'dashboard' : 'unlock';
-  ui.setupPanel.hidden = view !== 'setup';
-  ui.unlockPanel.hidden = view !== 'unlock';
-  ui.dashboard.hidden = view !== 'dashboard';
-  ui.lockButton.hidden = view !== 'dashboard';
+  const screen = !state.owner ? 'setup' : state.privateKey ? state.view : 'unlock';
+  ui.setupPanel.hidden = screen !== 'setup';
+  ui.unlockPanel.hidden = screen !== 'unlock';
+  ui.appointmentsView.hidden = screen !== 'appointments';
+  ui.revenueView.hidden = screen !== 'revenue';
+  // Staff navigation and Lock only exist while unlocked: staff access stays behind the passcode.
+  ui.nav.hidden = !state.privateKey;
+  ui.lockButton.hidden = !state.privateKey;
+  for (const link of ui.nav.querySelectorAll('[data-view]')) {
+    if (link.dataset.view === state.view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (state.privateKey) return renderView();
+  return Promise.resolve();
+}
+
+/** Draw the open staff view from a fresh copy of the bookings. */
+async function renderView() {
+  const all = getBookings();
+  await decryptAll(all);
+  if (!state.privateKey) return; // locked while we were decrypting: draw nothing
+  if (state.view === 'revenue') renderRevenue(all);
+  else renderAppointments(all);
+}
+
+/* ---------- Appointments view ---------- */
+
+function renderAppointments(all) {
+  const visible = filterBookings(all);
   ui.todayLabel.textContent = formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  if (view === 'dashboard') renderDashboard();
+  const checked = document.getElementById(`filter-${state.filter}`);
+  if (checked) checked.checked = true;
+  ui.filterHelp.textContent = FILTERS[state.filter];
+  ui.countToday.textContent = String(filterBookings(all, 'today').length);
+  ui.countUpcoming.textContent = String(filterBookings(all, 'upcoming').length);
+  renderSchedule(visible, findNextUpId(all));
+  renderEmpty(all, visible);
 }
 
-function renderNext(next) {
-  clear(ui.nextBody);
-  if (!next) {
-    ui.nextBody.append(
-      el('p', { class: 'next__time', text: 'Nothing coming up' }),
-      el('p', { class: 'next__detail', text: 'New bookings from the website will appear here.' }),
-    );
-    return;
-  }
-  const service = serviceById(next.serviceId);
-  ui.nextBody.append(
-    el('p', { class: 'next__time numeric' }, el('time', { datetime: `${next.date}T${minutesToHHMM(next.start)}`, text: formatTime(next.start) })),
-    el('p', { class: 'next__when', text: whenText(next) }),
-    el('p', { class: 'next__customer', text: customerName(next) }),
-    el('p', { class: 'next__detail', text: service ? `${service.name} · ${formatDuration(service.durationMinutes)}` : 'Removed service' }),
-  );
-}
-
-const minutesToHHMM = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-
-function renderStats(all) {
-  const today = todayISO();
-  const upcoming = all.filter((booking) => booking.date >= today);
-  const revenue = upcoming.reduce((sum, booking) => sum + (serviceById(booking.serviceId)?.priceCents ?? 0), 0);
-  const items = [
-    ['Today', String(all.filter((booking) => booking.date === today).length)],
-    ['Upcoming', String(upcoming.length)],
-    ['Upcoming revenue', formatPrice(revenue, state.config.business.currency)],
-  ];
-  clear(ui.stats);
-  for (const [label, value] of items) {
-    // Value is first in the DOM order so it reads "3 Today"; CSS shows the label on top.
-    ui.stats.append(el('li', { class: 'stat' },
-      el('span', { class: 'stat__value numeric', text: value }),
-      el('span', { class: 'stat__label', text: label }),
-    ));
-  }
-}
-
-/** One appointment entry. Every piece of customer text goes in through textContent (el's `text`). */
-function appointmentItem(booking) {
-  const service = serviceById(booking.serviceId);
-  const details = state.details.get(booking.id);
-  const name = customerName(booking);
-  const when = `${formatDate(booking.date)} at ${formatTime(booking.start)}`;
-
-  return el('li', { class: booking.servedAt ? 'appt appt--served' : 'appt' },
-    el('p', { class: 'appt__time numeric' },
-      el('time', { datetime: `${booking.date}T${minutesToHHMM(booking.start)}`, text: formatTime(booking.start) }),
-      el('span', { class: 'appt__end', text: `to ${formatTime(booking.end)}` }),
-    ),
-    el('h4', { class: 'appt__service' },
-      service ? service.name : 'Removed service',
-      service ? el('span', { class: 'appt__duration', text: ` · ${formatDuration(service.durationMinutes)}` }) : '',
-    ),
-    el('p', { class: 'appt__customer', text: name }),
-    details
-      ? el('p', { class: 'appt__contact' },
-          el('span', { text: details.email }),
-          details.phone ? el('span', { text: details.phone }) : '',
-        )
-      : el('p', { class: 'appt__contact', text: 'Encrypted with a different passcode' }),
-    details?.note ? el('p', { class: 'appt__note', text: `Note: ${details.note}` }) : '',
-    el('p', { class: 'appt__actions' }, ...appointmentActions(booking, name, service, when)),
-  );
-}
-
-/**
- * The buttons for one appointment:
- *   served           -> "✓ Served" badge + Undo
- *   today or earlier -> Mark as served + Cancel
- *   future           -> Cancel
- */
-function appointmentActions(booking, name, service, when) {
-  const what = `${name}’s ${service ? service.name.toLowerCase() : 'appointment'} on ${when}`;
-  if (booking.servedAt) {
-    return [
-      el('span', { class: 'badge badge--served', text: '✓ Served' }),
-      el('button', {
-        class: 'button button--small button--ghost', type: 'button',
-        dataset: { action: 'toggle-served', id: booking.id },
-        'aria-label': `Undo: mark ${what} as not served`, text: 'Undo',
-      }),
-    ];
-  }
-  const cancel = el('button', {
-    class: 'button button--small', type: 'button',
-    dataset: { action: 'cancel', id: booking.id },
-    'aria-label': `Cancel ${what}`, text: 'Cancel',
-  });
-  if (!canMarkServed(booking)) return [cancel];
-  return [
-    el('button', {
-      class: 'button button--small button--primary', type: 'button',
-      dataset: { action: 'toggle-served', id: booking.id },
-      'aria-label': `Mark ${what} as served`, text: 'Mark as served',
-    }),
-    cancel,
-  ];
-}
-
-/** Group bookings by date (they arrive already in order) and draw one section per day. */
-function renderAgenda(visible) {
+/** Group bookings by date (they arrive in order) and draw one compact section per day. */
+function renderSchedule(visible, nextUpId) {
   clear(ui.days);
   const today = todayISO();
   const groups = new Map();
@@ -263,65 +226,145 @@ function renderAgenda(visible) {
   for (const [date, bookings] of groups) {
     const headingId = `day-${date}`;
     ui.days.append(
-      el('section', { class: 'agenda-day', 'aria-labelledby': headingId },
-        el('h3', { class: 'agenda-day__title', id: headingId },
-          formatDate(date),
-          date === today ? el('span', { class: 'agenda-day__tag', text: 'Today' }) : '',
-          el('span', { class: 'agenda-day__count', text: plural(bookings.length, 'appointment') }),
+      el('section', { class: 'day', 'aria-labelledby': headingId },
+        el('h2', { class: 'day__title', id: headingId },
+          el('span', { text: formatDate(date) }),
+          date === today ? el('span', { class: 'tag tag--outline', text: 'Today' }) : '',
+          el('span', { class: 'day__count', text: plural(bookings.length, 'appointment') }),
         ),
-        el('ol', { class: 'agenda-day__list' }, ...bookings.map(appointmentItem)),
+        el('ol', { class: 'day__list' }, ...bookings.map((booking) => appointmentRow(booking, booking.id === nextUpId))),
       ),
     );
   }
 }
 
 /**
- * Two different empty states:
- *  - nothing booked at all            -> point the owner to the booking site
- *  - the current filter has no match  -> offer the most useful other filter
+ * One appointment. Reading order (same on phone and desktop):
+ *   time  ->  client name (+ "Next up")  ->  service · duration  ->  contact  ->  status + actions
+ * Every piece of client text goes in through textContent (the `text` option of el()).
  */
+function appointmentRow(booking, isNextUp) {
+  const service = serviceById(booking.serviceId);
+  const details = state.details.get(booking.id);
+  const name = customerName(booking);
+  const classes = ['appt', isNextUp ? 'appt--next' : '', booking.servedAt ? 'appt--served' : ''].filter(Boolean).join(' ');
+
+  return el('li', { class: classes },
+    el('p', { class: 'appt__time numeric' },
+      el('time', { datetime: `${booking.date}T${minutesToHHMM(booking.start)}`, text: formatTime(booking.start) }),
+      el('span', { class: 'appt__end', text: `to ${formatTime(booking.end)}` }),
+    ),
+    el('h3', { class: 'appt__name' },
+      isNextUp ? el('span', { class: 'tag tag--next', text: 'Next up' }) : '',
+      el('span', { class: 'appt__client', text: name }),
+    ),
+    el('p', { class: 'appt__service', text: service ? `${service.name} · ${formatDuration(service.durationMinutes)}` : 'Removed service' }),
+    details
+      ? el('p', { class: 'appt__contact' },
+          el('span', { text: details.email }),
+          details.phone ? el('span', { text: details.phone }) : '',
+        )
+      : el('p', { class: 'appt__contact', text: 'Encrypted with a different passcode' }),
+    details?.note ? el('p', { class: 'appt__note', text: `Note: ${details.note}` }) : '',
+    el('p', { class: 'appt__actions' }, ...appointmentActions(booking, name, service)),
+  );
+}
+
+/**
+ * Status and actions for one row, following the existing rules:
+ *   served                  -> status "✓ Served"   + secondary action "Undo"
+ *   not served, day reached -> "Mark as served"    + quiet "Cancel appointment"
+ *   not served, future day  -> quiet "Cancel appointment" only (can't serve before the day)
+ * Statuses are plain text with a check mark (not buttons); actions are real <button>s with
+ * specific verbs. aria-labels add the client and time so each button is unique for screen readers.
+ */
+function appointmentActions(booking, name, service) {
+  const what = `${name}’s ${service ? service.name.toLowerCase() : 'appointment'} on ${formatDate(booking.date)} at ${formatTime(booking.start)}`;
+  if (booking.servedAt) {
+    return [
+      el('span', { class: 'status status--served', text: '✓ Served' }),
+      el('button', {
+        class: 'button button--text button--small', type: 'button',
+        dataset: { action: 'toggle-served', id: booking.id },
+        'aria-label': `Undo: mark ${what} as not served`, text: 'Undo',
+      }),
+    ];
+  }
+  const actions = [];
+  if (!isActiveBooking(booking)) actions.push(el('span', { class: 'status status--pending', text: 'Finished · not marked' }));
+  if (canMarkServed(booking)) {
+    actions.push(el('button', {
+      class: 'button button--secondary button--small', type: 'button',
+      dataset: { action: 'toggle-served', id: booking.id },
+      'aria-label': `Mark ${what} as served`, text: 'Mark as served',
+    }));
+  }
+  actions.push(el('button', {
+    class: 'button button--text-danger button--small', type: 'button',
+    dataset: { action: 'cancel', id: booking.id },
+    'aria-label': `Cancel ${what}`, text: 'Cancel appointment',
+  }));
+  return actions;
+}
+
+/** A "Book appointment" link for empty states: the same flow as the header button. */
+const bookLink = () => el('a', { class: 'button button--secondary', href: BOOKING_URL, target: '_blank', rel: 'noopener' },
+  'Book appointment', el('span', { class: 'visually-hidden', text: ' (opens the booking page in a new tab)' }));
+
+const filterButton = (filter, label) => el('button', { class: 'button button--text', type: 'button', dataset: { action: 'set-filter', filter }, text: label });
+
+/** Empty states always offer a next step: booking, or the filter that does have appointments. */
 function renderEmpty(all, visible) {
   ui.empty.hidden = visible.length > 0;
   ui.days.hidden = visible.length === 0;
   clear(ui.emptyAction);
   if (visible.length > 0) return;
 
+  const todayCount = filterBookings(all, 'today').length;
+  const upcomingCount = filterBookings(all, 'upcoming').length;
+
   if (all.length === 0) {
     ui.emptyTitle.textContent = 'No appointments yet';
-    ui.emptyText.textContent = 'When customers book on the website, their appointments show up here, grouped by day.';
-    ui.emptyAction.append(el('a', { class: 'button', href: 'index.html', text: 'Open the booking site' }));
-    return;
-  }
-
-  const upcomingCount = filterBookings(all, 'upcoming').length;
-  if (state.filter === 'today') {
+    ui.emptyText.textContent = 'Book the first client, or share the booking page. New bookings appear here automatically.';
+    ui.emptyAction.append(bookLink());
+  } else if (state.filter === 'today') {
     ui.emptyTitle.textContent = 'Nothing booked for today';
-    ui.emptyText.textContent = upcomingCount > 0
-      ? `You have ${plural(upcomingCount, 'upcoming appointment')} on later days.`
-      : 'There are no upcoming appointments either.';
-    if (upcomingCount > 0) ui.emptyAction.append(filterButton('upcoming', 'View upcoming appointments'));
+    ui.emptyText.textContent = upcomingCount > 0 ? `${plural(upcomingCount, 'client')} still to see on later days.` : 'No clients are waiting on later days either.';
+    ui.emptyAction.append(bookLink());
+    if (upcomingCount > 0) ui.emptyAction.append(filterButton('upcoming', 'Show upcoming'));
   } else if (state.filter === 'upcoming') {
-    ui.emptyTitle.textContent = 'No upcoming appointments';
-    ui.emptyText.textContent = 'Past appointments are still available.';
-    ui.emptyAction.append(filterButton('past', 'View past appointments'));
+    ui.emptyTitle.textContent = 'No clients waiting';
+    ui.emptyText.textContent = 'Everyone booked has been served or their time has passed.';
+    ui.emptyAction.append(bookLink());
+    if (todayCount > 0) ui.emptyAction.append(filterButton('today', 'Show today'));
   } else {
     ui.emptyTitle.textContent = 'No past appointments';
     ui.emptyText.textContent = 'Appointments move here once their day has passed.';
-    ui.emptyAction.append(filterButton('upcoming', 'View upcoming appointments'));
+    ui.emptyAction.append(filterButton('upcoming', 'Show upcoming'));
   }
 }
 
-/** Left panel: headline numbers, the monthly chart, the table, and a nudge about unmarked visits. */
+/* ---------- Revenue view ---------- */
+
+/**
+ * Totals, chart, table and the "not marked" nudge, all from the bookings passed in.
+ * Earned (served) and Expected (still active) are kept apart everywhere.
+ */
 function renderRevenue(all) {
   const summary = revenueSummary(all, priceOf);
   clear(ui.revenueStats);
-  for (const [label, value] of [
-    ['Earned this month', money(summary.earnedThisMonth)],
-    ['Earned all time', money(summary.earnedAll)],
-    ['Served appointments', String(summary.servedCount)],
-    ['Average per visit', money(summary.averageCents)],
+  for (const [label, value, kind] of [
+    ['Earned this month', money(summary.earnedThisMonth), 'earned'],
+    ['Earned all time', money(summary.earnedAll), 'earned'],
+    ['Upcoming revenue (expected)', money(summary.upcomingCents), 'expected'],
+    ['Served appointments', String(summary.servedCount), ''],
+    ['Average per visit', money(summary.averageCents), ''],
   ]) {
-    ui.revenueStats.append(el('dt', { text: label }), el('dd', { class: 'numeric', text: value }));
+    // One list item per figure; the label comes first so it is read before the number.
+    ui.revenueStats.append(el('li', { class: `kpi${kind ? ` kpi--${kind}` : ''}` },
+      el('p', { class: 'kpi__label', text: label }),
+      el('p', { class: 'kpi__value numeric', text: value }),
+    ));
   }
 
   const totals = monthlyTotals(all, priceOf, chartMonths());
@@ -333,39 +376,34 @@ function renderRevenue(all) {
   ui.unmarkedText.textContent = `${plural(unmarked, 'finished appointment')} ${unmarked === 1 ? 'isn’t' : 'aren’t'} marked as served yet, so ${unmarked === 1 ? 'it isn’t' : 'they aren’t'} counted as earned.`;
 }
 
-/** Mark or unmark, redraw, then put focus back on the same appointment's button. */
+/* ---------- actions ---------- */
+
+/** Mark or unmark, redraw, then keep keyboard focus somewhere sensible. */
 async function toggleServed(id) {
   const booking = getBookings().find((item) => item.id === id);
   if (!booking) return;
   const served = !booking.servedAt;
   setServed(id, served);
   const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
-  announce(`${service} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.`);
-  await renderDashboard();
+  const movedOut = served && state.filter === 'upcoming';
+  announce(`${service} for ${customerName(booking)} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.${movedOut ? ' It left Upcoming; find it under Today or Past.' : ''}`);
+  await renderView();
+  // Same row still visible (e.g. Today): focus its new button (Undo / Mark as served).
+  // Row left the list (served under Upcoming): focus the filter instead of losing focus.
   const again = [...ui.days.querySelectorAll('[data-action="toggle-served"]')].find((button) => button.dataset.id === id);
-  (again ?? ui.filter).focus();
-}
-
-const filterButton = (filter, label) => el('button', { class: 'button button--primary', type: 'button', dataset: { action: 'set-filter', filter }, text: label });
-
-async function renderDashboard() {
-  const all = getBookings();
-  const visible = filterBookings(all);
-  await decryptAll(all);
-  if (!state.privateKey) return; // locked while we were decrypting: draw nothing
-
-  ui.filter.value = state.filter;
-  ui.agendaTitle.textContent = FILTER_TITLES[state.filter];
-  renderNext(findNextBooking(all));
-  renderStats(all);
-  renderRevenue(all);
-  renderAgenda(visible);
-  renderEmpty(all, visible);
+  (again ?? document.getElementById(`filter-${state.filter}`)).focus();
 }
 
 function setFilter(filter) {
-  state.filter = filter in FILTER_TITLES ? filter : 'upcoming';
-  renderDashboard();
+  state.filter = filter in FILTERS ? filter : 'upcoming';
+  return renderView();
+}
+
+/** Switch staff view (called on hash change, so the browser Back button works too). */
+async function showView(view, { focus = true } = {}) {
+  state.view = VIEWS.includes(view) ? view : 'appointments';
+  await render();
+  if (focus && state.privateKey) (state.view === 'revenue' ? ui.revenueTitle : ui.appointmentsTitle).focus();
 }
 
 /* ---------- setup / unlock / lock ---------- */
@@ -387,8 +425,7 @@ async function onSetup(event) {
   state.privateKey = await unlockPrivateKey(passcode, owner);
   ui.setupForm.reset();
   announce('Passcode created. You can now take bookings.');
-  render();
-  ui.nextTitle.focus();
+  await showView(state.view);
 }
 
 async function onUnlock(event) {
@@ -404,8 +441,7 @@ async function onUnlock(event) {
     showError(ui.unlockError, null);
     ui.unlockForm.reset();
     announce('Unlocked.');
-    render();
-    ui.nextTitle.focus();
+    await showView(state.view);
   } catch {
     state.failedAttempts += 1;
     announce('');
@@ -423,43 +459,43 @@ async function onUnlock(event) {
   if (state.failedAttempts < MAX_ATTEMPTS) ui.unlockButton.disabled = false;
 }
 
-/** Forget the key and every decrypted detail, and wipe them from the page. */
+/** Forget the key and every decrypted detail, and wipe client text from the page. */
 function lock() {
   state.privateKey = null;
   state.details.clear();
   clear(ui.days);
-  clear(ui.nextBody);
   clear(ui.emptyAction);
-  ui.dialogText.textContent = ''; // the cancel dialog can hold a customer name
+  ui.dialogText.textContent = ''; // the cancel dialog can hold a client name
   if (ui.dialog.open) ui.dialog.close();
-  announce('Locked. Customer details have been cleared from this page.');
+  announce('Locked. Client details have been cleared from this page.');
   render();
   byId('unlock-passcode').focus();
 }
 
 /* ---------- confirm dialog ---------- */
 
-function askToConfirm(action, title, text, confirmLabel) {
+function askToConfirm(action, { title, text, confirmLabel, keepLabel }) {
   state.pendingAction = action;
   ui.dialogTitle.textContent = title;
   ui.dialogText.textContent = text;
   ui.dialogConfirm.textContent = confirmLabel;
+  ui.dialogKeep.textContent = keepLabel;
   ui.dialog.returnValue = '';
-  ui.dialog.showModal();
+  ui.dialog.showModal(); // "Keep" has autofocus, so Enter never cancels by accident
 }
 
-function onDialogClose() {
+async function onDialogClose() {
   const action = state.pendingAction;
   state.pendingAction = null;
-  ui.dialogText.textContent = ''; // don't leave a customer name sitting in the hidden dialog
+  ui.dialogText.textContent = ''; // don't leave a client name sitting in the hidden dialog
   if (ui.dialog.returnValue !== 'confirm' || !action) return;
 
   if (action.type === 'cancel') {
-    cancelBooking(action.id);
+    cancelBooking(action.id); // deletes the record, so it can't keep "Next up" or count as expected money
     state.details.delete(action.id);
-    announce('Booking cancelled.');
-    renderDashboard();
-    ui.filter.focus();
+    announce('Appointment cancelled.');
+    await renderView();
+    document.getElementById(`filter-${state.filter}`)?.focus();
   } else if (action.type === 'reset') {
     resetAll();
     state.owner = null;
@@ -473,45 +509,62 @@ function onDialogClose() {
 
 /* ---------- events (delegated) ---------- */
 
+/** One click listener for the whole page; elements say what they do with data-action. */
 function onClick(event) {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-  const { action, id } = button.dataset;
+  const trigger = event.target.closest('[data-action]');
+  if (!trigger) return;
+  const { action, id } = trigger.dataset;
 
   if (action === 'lock') {
     lock();
   } else if (action === 'toggle-served') {
     toggleServed(id);
   } else if (action === 'set-filter') {
-    setFilter(button.dataset.filter);
-    ui.filter.focus();
+    setFilter(trigger.dataset.filter).then(() => document.getElementById(`filter-${state.filter}`)?.focus());
+  } else if (action === 'review-past') {
+    // A link to #appointments: set the filter first, then the hash change opens the view.
+    state.filter = 'past';
   } else if (action === 'reset') {
-    askToConfirm({ type: 'reset' }, 'Erase all data?', 'This deletes every booking and your passcode on this device. It can’t be undone.', 'Erase everything');
+    askToConfirm({ type: 'reset' }, {
+      title: 'Erase all data?',
+      text: 'This deletes every booking and your passcode on this device. It can’t be undone.',
+      confirmLabel: 'Erase everything', keepLabel: 'Go back',
+    });
   } else if (action === 'cancel') {
     const booking = getBookings().find((item) => item.id === id);
     if (!booking) return;
-    const name = state.details.get(id)?.name ?? 'this customer';
+    const name = state.details.get(id)?.name ?? 'this client';
     const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
-    askToConfirm({ type: 'cancel', id }, 'Cancel this booking?', `${service} for ${name} on ${formatDate(booking.date)} at ${formatTime(booking.start)}. The customer’s details will be deleted.`, 'Cancel booking');
+    askToConfirm({ type: 'cancel', id }, {
+      title: 'Cancel this appointment?',
+      text: `${service} for ${name} on ${formatDate(booking.date)} at ${formatTime(booking.start)}. The booking and the client’s details will be deleted.`,
+      confirmLabel: 'Cancel appointment', keepLabel: 'Keep appointment',
+    });
   }
+}
+
+/** The filter radios (one listener on the view; the browser handles arrow keys). */
+function onChange(event) {
+  if (event.target.name === 'filter') setFilter(event.target.value);
 }
 
 async function init() {
   try {
     state.config = await loadConfig();
   } catch {
-    announce('Sorry, the workspace couldn’t load its settings. Please refresh.');
+    announce('Sorry, the dashboard couldn’t load its settings. Please refresh.');
     return;
   }
   applyBusinessName(state.config.business.name);
 
   ui.setupForm.addEventListener('submit', onSetup);
   ui.unlockForm.addEventListener('submit', onUnlock);
-  ui.filter.addEventListener('change', () => setFilter(ui.filter.value));
-  document.body.addEventListener('click', onClick); // the Lock button lives in the page header, outside the dashboard
+  ui.appointmentsView.addEventListener('change', onChange);
+  document.body.addEventListener('click', onClick); // Lock and the nav live in the header, outside main
   ui.dialog.addEventListener('close', onDialogClose);
+  window.addEventListener('hashchange', () => showView(viewFromHash()));
 
-  // A booking made in another tab shows up here without a refresh.
+  // A booking made in another tab (e.g. via "Book appointment") shows up here without a refresh.
   onExternalChange(() => {
     state.owner = getOwner();
     if (!state.owner) {
@@ -520,7 +573,16 @@ async function init() {
     }
     render();
   });
-  setInterval(() => { if (state.privateKey) renderDashboard(); }, REFRESH_MS);
+  setInterval(() => { if (state.privateKey) renderView(); }, REFRESH_MS);
+
+  // The chart is drawn at its on-screen width (see drawChart), so redraw it when the
+  // window size changes. requestAnimationFrame keeps this to at most one redraw per frame.
+  let resizeQueued = false;
+  window.addEventListener('resize', () => {
+    if (resizeQueued || state.view !== 'revenue' || !state.privateKey) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; renderView(); });
+  });
 
   render();
 }

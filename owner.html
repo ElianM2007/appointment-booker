@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>Owner workspace | Northside Studio</title>
+  <title>Staff | Northside Studio</title>
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
@@ -15,32 +15,34 @@
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
 
-  <header class="owner-bar bleed">
-    <a class="wordmark wordmark--small" href="index.html">
+  <!-- Staff bar: brand, the two staff views, and the tools. The nav and Lock only
+       appear once the schedule is unlocked (staff access stays behind the passcode). -->
+  <header class="staff-bar bleed">
+    <a class="wordmark wordmark--staff" href="index.html">
       <span class="wordmark__name">Northside</span>
       <span class="wordmark__studio">Studio</span>
     </a>
-    <p class="owner-bar__label">Owner workspace</p>
-    <nav class="owner-bar__nav" aria-label="Owner">
-      <ul>
-        <li><a href="index.html">View booking site</a></li>
+    <p class="staff-bar__role">Staff</p>
+    <nav id="staff-nav" class="staff-nav" aria-label="Staff" hidden>
+      <ul class="staff-nav__list">
+        <li><a class="staff-nav__link" href="#appointments" data-view="appointments">Appointments</a></li>
+        <li><a class="staff-nav__link" href="#revenue" data-view="revenue">Revenue</a></li>
       </ul>
     </nav>
+    <p class="staff-bar__tools">
+      <a class="staff-bar__site" href="index.html">View booking site</a>
+      <button id="lock-button" class="button button--quiet button--small" type="button" data-action="lock" hidden>Lock</button>
+    </p>
   </header>
 
-  <main id="main" class="owner bleed" tabindex="-1">
-    <header class="owner__head">
-      <h1 class="owner__title">Schedule</h1>
-      <p id="today-label" class="owner__date"></p>
-      <button id="lock-button" class="button owner__lock" type="button" data-action="lock" hidden>Lock</button>
-    </header>
-
-    <p id="owner-status" class="status" role="status" aria-live="polite"></p>
+  <main id="main" class="staff-main bleed" tabindex="-1">
+    <!-- Announcements for screen readers (the change itself is visible on screen) -->
+    <p id="owner-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
     <!-- First visit: create a passcode -->
     <section id="setup-panel" class="panel" aria-labelledby="setup-title" hidden>
-      <h2 id="setup-title" class="panel__title">Set your owner passcode</h2>
-      <p>Customer details are encrypted with this passcode. There is no way to recover it, so write it down somewhere safe.</p>
+      <h1 id="setup-title" class="panel__title">Set your staff passcode</h1>
+      <p>Client details are encrypted with this passcode. There is no way to recover it, so write it down somewhere safe.</p>
       <form id="setup-form" class="stack" novalidate>
         <section class="field">
           <label class="field__label" for="setup-passcode">New passcode</label>
@@ -56,10 +58,10 @@
       </form>
     </section>
 
-    <!-- Returning visit: unlock. Nothing about customers is shown here. -->
+    <!-- Returning visit: unlock. Nothing about clients is shown here. -->
     <section id="unlock-panel" class="panel" aria-labelledby="unlock-title" hidden>
-      <h2 id="unlock-title" class="panel__title">Unlock the schedule</h2>
-      <p class="hint">Customer names and contact details stay encrypted until you unlock.</p>
+      <h1 id="unlock-title" class="panel__title">Unlock the schedule</h1>
+      <p class="hint">Client names and contact details stay encrypted until you unlock.</p>
       <form id="unlock-form" class="stack" novalidate>
         <section class="field">
           <label class="field__label" for="unlock-passcode">Passcode</label>
@@ -71,75 +73,90 @@
       <p class="hint">Forgot it? <button class="link-button" type="button" data-action="reset">Erase all booking data on this device</button></p>
     </section>
 
-    <!-- Unlocked: the workspace. Revenue sits on the left on desktop, below the agenda on phones. -->
-    <section id="dashboard" class="dashboard" aria-labelledby="next-title" hidden>
-      <section class="dashboard__main" aria-label="Schedule">
-        <section class="dashboard__top" aria-label="Today at a glance">
-          <section class="next" aria-labelledby="next-title">
-            <h2 id="next-title" class="next__title" tabindex="-1">Next appointment</h2>
-            <section id="next-body" class="next__body"></section>
-          </section>
-          <ul id="stats" class="stats" aria-label="Booking totals"></ul>
-        </section>
+    <!-- ================= View 1: Appointments (default) ================= -->
+    <section id="view-appointments" class="staff-view" aria-labelledby="appointments-title" hidden>
+      <header class="view-head">
+        <h1 id="appointments-title" class="view-head__title" tabindex="-1">Appointments</h1>
+        <p id="today-label" class="view-head__meta"></p>
+        <!-- The one filled button on the page. Opens the normal customer booking flow in a
+             new tab, so this tab stays unlocked and shows the new booking automatically. -->
+        <a class="button button--primary view-head__action" href="index.html#book" target="_blank" rel="noopener">
+          Book appointment<span class="visually-hidden"> (opens the booking page in a new tab)</span>
+        </a>
+      </header>
 
-        <section class="agenda" aria-labelledby="agenda-title">
-          <header class="agenda__head">
-            <h2 id="agenda-title">Upcoming appointments</h2>
-            <p class="agenda__filter">
-              <label for="filter">Show</label>
-              <select id="filter" class="select" name="filter">
-                <option value="upcoming">Upcoming</option>
-                <option value="today">Today</option>
-                <option value="past">Past</option>
-                <option value="all">All</option>
-              </select>
-            </p>
-          </header>
-          <section id="agenda-days" class="agenda__days" aria-label="Appointments by day"></section>
-          <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
-            <h3 id="empty-title" class="empty-state__title"></h3>
-            <p id="empty-text" class="empty-state__text"></p>
-            <p id="empty-action"></p>
-          </section>
-        </section>
+      <fieldset class="filters" aria-describedby="filter-help">
+        <legend class="filters__legend">Show</legend>
+        <ul class="filters__list">
+          <li class="filters__item">
+            <input class="filters__input" type="radio" name="filter" id="filter-today" value="today">
+            <label class="filters__label" for="filter-today">Today <span class="filters__count numeric" id="count-today"></span></label>
+          </li>
+          <li class="filters__item">
+            <input class="filters__input" type="radio" name="filter" id="filter-upcoming" value="upcoming" checked>
+            <label class="filters__label" for="filter-upcoming">Upcoming <span class="filters__count numeric" id="count-upcoming"></span></label>
+          </li>
+          <li class="filters__item">
+            <input class="filters__input" type="radio" name="filter" id="filter-past" value="past">
+            <label class="filters__label" for="filter-past">Past</label>
+          </li>
+          <li class="filters__item">
+            <input class="filters__input" type="radio" name="filter" id="filter-all" value="all">
+            <label class="filters__label" for="filter-all">All</label>
+          </li>
+        </ul>
+        <p id="filter-help" class="filters__help"></p>
+      </fieldset>
+
+      <section id="agenda-days" class="schedule" aria-label="Appointments by day"></section>
+
+      <section id="agenda-empty" class="empty-state" aria-labelledby="empty-title" hidden>
+        <h2 id="empty-title" class="empty-state__title"></h2>
+        <p id="empty-text" class="empty-state__text"></p>
+        <p id="empty-action" class="empty-state__actions"></p>
+      </section>
+    </section>
+
+    <!-- ================= View 2: Revenue ================= -->
+    <section id="view-revenue" class="staff-view" aria-labelledby="revenue-title" hidden>
+      <header class="view-head">
+        <h1 id="revenue-title" class="view-head__title" tabindex="-1">Revenue</h1>
+        <p class="view-head__meta"><strong>Earned</strong> = appointments marked as served. <strong>Expected</strong> = booked, not served yet.</p>
+      </header>
+
+      <ul id="revenue-stats" class="kpis" aria-label="Revenue totals"></ul>
+
+      <section id="unmarked" class="unmarked" aria-labelledby="unmarked-text" hidden>
+        <p id="unmarked-text"></p>
+        <p><a class="button button--secondary button--small" href="#appointments" data-action="review-past">Review past appointments</a></p>
       </section>
 
-      <aside class="revenue" aria-labelledby="revenue-title">
-        <h2 id="revenue-title" class="revenue__title">Revenue</h2>
-        <p class="hint">Earned counts appointments you marked as served. Booked is money still expected.</p>
-
-        <dl id="revenue-stats" class="revenue__stats"></dl>
-
-        <figure class="revenue__chart">
-          <figcaption class="revenue__caption">Per month, by appointment date</figcaption>
-          <p id="revenue-chart" class="revenue__plot"></p>
+      <section class="revenue-grid">
+        <figure class="card revenue-chart">
+          <figcaption class="card__title">Per month, by appointment date</figcaption>
+          <p id="revenue-chart" class="revenue-chart__plot"></p>
           <ul class="legend" aria-label="Chart key">
             <li class="legend__item legend__item--earned">Earned (solid)</li>
-            <li class="legend__item legend__item--booked">Booked, not served yet (outline)</li>
+            <li class="legend__item legend__item--booked">Expected, not served yet (outline)</li>
           </ul>
         </figure>
 
-        <details class="revenue__table">
-          <summary class="revenue__table-toggle">Show the numbers as a table</summary>
+        <section class="card" aria-labelledby="table-title">
+          <h2 id="table-title" class="card__title">Monthly numbers</h2>
           <table class="data-table">
-            <caption class="visually-hidden">Revenue per month</caption>
+            <caption class="visually-hidden">Revenue per month: earned, expected, and served appointments</caption>
             <thead>
               <tr>
                 <th scope="col">Month</th>
                 <th scope="col">Earned</th>
-                <th scope="col">Booked</th>
+                <th scope="col">Expected</th>
                 <th scope="col">Served</th>
               </tr>
             </thead>
             <tbody id="revenue-rows"></tbody>
           </table>
-        </details>
-
-        <section id="unmarked" class="unmarked" aria-labelledby="unmarked-text" hidden>
-          <p id="unmarked-text"></p>
-          <p><button class="button button--small" type="button" data-action="set-filter" data-filter="past">Review past appointments</button></p>
         </section>
-      </aside>
+      </section>
     </section>
 
     <dialog id="confirm-dialog" class="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-text">
@@ -147,7 +164,7 @@
         <h2 id="dialog-title">Are you sure?</h2>
         <p id="dialog-text"></p>
         <menu class="dialog__actions">
-          <li><button class="button" type="submit" value="keep" autofocus>Go back</button></li>
+          <li><button id="dialog-keep" class="button button--secondary" type="submit" value="keep" autofocus>Go back</button></li>
           <li><button id="dialog-confirm" class="button button--danger" type="submit" value="confirm">Confirm</button></li>
         </menu>
       </form>
@@ -155,7 +172,7 @@
   </main>
 
   <footer class="owner-footer bleed">
-    <p>Class demo: bookings are stored only in this browser. Locking clears decrypted customer details from the page and from memory.</p>
+    <p>Class demo: bookings are stored only in this browser. Locking clears decrypted client details from the page and from memory.</p>
   </footer>
 </body>
 </html>

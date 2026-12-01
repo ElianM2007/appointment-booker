@@ -11,7 +11,7 @@
 'use strict';
 
 import { el, svg, clear } from './dom.js';
-import { toISODate } from './slots.js';
+import { toISODate, isActiveBooking } from './slots.js';
 
 export const MONTHS_SHOWN = 6; // 4 past months, this month, next month
 
@@ -54,9 +54,15 @@ export function revenueSummary(bookings, priceOf, now = new Date()) {
   const earnedThisMonth = served
     .filter((booking) => booking.date.startsWith(thisMonth))
     .reduce((sum, booking) => sum + priceOf(booking), 0);
+  // Expected money: bookings still active (not served, not over). This uses the SAME rule as
+  // the "Upcoming" filter in the schedule, so this number always equals the total of that list.
+  const upcomingCents = bookings
+    .filter((booking) => isActiveBooking(booking, now))
+    .reduce((sum, booking) => sum + priceOf(booking), 0);
   return {
     earnedThisMonth,
     earnedAll,
+    upcomingCents,
     servedCount: served.length,
     averageCents: served.length ? Math.round(earnedAll / served.length) : 0,
   };
@@ -64,7 +70,7 @@ export function revenueSummary(bookings, priceOf, now = new Date()) {
 
 /* ---------- drawing ---------- */
 
-const CHART = { width: 320, height: 210, top: 24, bottom: 28, left: 8, right: 8 };
+const CHART = { minWidth: 280, fallbackWidth: 320, maxBarWidth: 56, height: 220, top: 24, bottom: 28, left: 8, right: 8 };
 
 function monthLabel(month, style = 'short') {
   const [year, number] = month.split('-').map(Number);
@@ -78,23 +84,26 @@ function monthLabel(month, style = 'short') {
  */
 export function drawChart(container, totals, money) {
   clear(container);
+  // Draw at the container's real width so 1 SVG unit = 1 screen pixel. Otherwise a wide card
+  // would scale the whole SVG up, and the month labels would grow to giant text.
+  const width = Math.max(CHART.minWidth, Math.round(container.clientWidth || CHART.fallbackWidth));
   const plotHeight = CHART.height - CHART.top - CHART.bottom;
   const max = Math.max(...totals.map((row) => row.earned + row.booked), 0);
-  const slot = (CHART.width - CHART.left - CHART.right) / totals.length;
-  const barWidth = slot * 0.56;
+  const slot = (width - CHART.left - CHART.right) / totals.length;
+  const barWidth = Math.min(slot * 0.56, CHART.maxBarWidth);
   const baseline = CHART.top + plotHeight;
   const scale = (cents) => (max === 0 ? 0 : (cents / max) * plotHeight);
 
   const chart = svg('svg', {
     class: 'chart',
-    viewBox: `0 0 ${CHART.width} ${CHART.height}`,
+    viewBox: `0 0 ${width} ${CHART.height}`,
     role: 'img',
     'aria-labelledby': 'chart-title chart-desc',
     focusable: 'false',
   },
   svg('title', { id: 'chart-title', text: 'Revenue per month' }),
   svg('desc', { id: 'chart-desc', text: describe(totals, money) }),
-  svg('line', { class: 'chart__axis', x1: CHART.left, x2: CHART.width - CHART.right, y1: baseline, y2: baseline }),
+  svg('line', { class: 'chart__axis', x1: CHART.left, x2: width - CHART.right, y1: baseline, y2: baseline }),
   );
 
   totals.forEach((row, index) => {
@@ -122,7 +131,7 @@ export function drawChart(container, totals, money) {
   });
 
   if (max === 0) {
-    chart.append(svg('text', { class: 'chart__empty', x: CHART.width / 2, y: CHART.top + plotHeight / 2, text: 'No revenue in these months yet' }));
+    chart.append(svg('text', { class: 'chart__empty', x: width / 2, y: CHART.top + plotHeight / 2, text: 'No revenue in these months yet' }));
   }
   container.append(chart);
 }
