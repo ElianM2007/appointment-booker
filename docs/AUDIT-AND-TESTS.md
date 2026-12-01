@@ -138,7 +138,35 @@ Tested on the test origin with 18 encrypted sample bookings (August–December, 
 Security notes: `servedAt` is plain text (a timestamp, not personal data). A tampered non-date value is
 rejected by `isBooking`. The chart uses `textContent` for every label.
 
-## 5. Not verified
+## 5. Update 2026-11-30: one-click Windows launcher
+
+`start.cmd` finds Python 3 (`py -3`, then `python`) and runs `server.py`, which binds
+127.0.0.1:8000, prints both URLs, then opens `http://127.0.0.1:8000/` and
+`http://127.0.0.1:8000/owner.html` in the default browser.
+
+Checks actually run:
+
+| Check | How | Observed |
+| --- | --- | --- |
+| Double-click launch | `Start-Process start.cmd` (Windows shell, same as Explorer double-click), started from `C:\` | Server listening on 127.0.0.1:8000 |
+| Both tabs open and load | Relaunched with `start.cmd --verbose` | Default browser (Firefox) requested `/` and `/owner.html`, every CSS/JS module and both data files, all 200 |
+| Startup message | Captured output | Both URLs and "Press Ctrl+C to stop the server." |
+| Path with spaces / any folder | Run from `C:\` against `C:\Project for Web Dev\start.cmd` | Works |
+| Python fallback | `PATH` without `py.exe` | Used `python` |
+| No Python | `PATH` with neither | Install message, window waits for a key, exit code 1 |
+| Port busy | Ran `start.cmd` while the server was already up | Clear message, "No browser tabs were opened", exit code 2, window waits |
+| Allowlist / no listings | `curl` | App files 200 with correct types; `/css/`, `/js/`, `/data/` (directories), `/sm_da/alldb.db`, `/.git/config`, `/server.py`, `/start.cmd`, docs, README, CLAUDE.md all 404; raw `..` and encoded traversal 404; POST 405 |
+| Headers | `curl -I` | CSP (copied from the page's meta tag) + `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `text/javascript` for modules |
+| Booking → owner | Two tabs on 127.0.0.1:8000 (built-in browser): owner setup + Lock, booked Haircut Tue Dec 1 10:00 in the client tab, unlocked in the owner tab | Booking in the agenda and as next appointment **without refreshing** the owner tab |
+| Live update | Owner unlocked, second booking in the client tab | Owner agenda and totals updated without a refresh |
+| Stop and relaunch | Stopped server, ran `start.cmd` again, reloaded owner tab | Same two URLs printed; both bookings still saved; owner view locked again (key is memory-only, as designed) |
+
+Not tested: pressing Ctrl+C by hand in the console window (the server was stopped by ending the
+process). On Ctrl+C, Windows may also ask "Terminate batch job (Y/N)?"; either answer closes it.
+Test bookings were made in the built-in browser and erased; nothing was written to the
+default browser's storage.
+
+## 6. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.

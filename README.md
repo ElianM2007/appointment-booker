@@ -9,16 +9,22 @@ properties and vanilla ES6+ modules. No libraries, no build step.
 
 ## Run it
 
-ES modules and `fetch()` don't work from `file://`, so serve the folder:
+**Windows, one click:** double-click `start.cmd` in File Explorer (VS Code can be closed).
+It starts a small local server and opens two browser tabs:
 
-```sh
-cd "Project for Web Dev"
-python -m http.server 8000
-# open http://localhost:8000/owner.html first and set a passcode
-# then book at http://localhost:8000/
-```
+- Customer booking page: <http://127.0.0.1:8000/>
+- Owner dashboard: <http://127.0.0.1:8000/owner.html>
 
-(VS Code's "Live Server" extension works too.) Web Crypto needs `localhost` or HTTPS.
+Leave the black window open while you use the site; close it or press **Ctrl+C** to stop.
+It needs Python 3 (no extra packages). If Python is missing, the window says how to install it.
+If port 8000 is busy (usually because the site is already running in another window), it says so
+and opens nothing. It never switches ports, because bookings are saved per address.
+
+**Any system:** `python3 server.py` (add `--no-browser` to skip the tabs, `--verbose` to log requests).
+
+Always use the `127.0.0.1:8000` addresses above. `localhost:8000` or another port is a different
+browser "origin" with its own separate storage, so bookings saved there won't show up here.
+Web Crypto needs `localhost`/`127.0.0.1` or HTTPS, so opening the HTML files directly won't work.
 
 ## How to use
 
