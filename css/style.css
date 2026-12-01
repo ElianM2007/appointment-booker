@@ -6,53 +6,55 @@
    ========================================================================== */
 
 :root {
-  /* ----- Color: barbershop palette (art direction: "Iron & Ivy"), semantic names -----
+  /* ----- Color: "The Barber Club" style (from the 02-barber-club reference), semantic names -----
+     Light paper, charcoal ink, brick red for the main action, charcoal + gold for dark blocks.
      Every pair below was measured with the WCAG formula (AA needs 4.5:1 text, 3:1 non-text):
-       ink #12190F on ivory 15.9:1 · muted sage #546556 on ivory 5.5:1
-       forest green text #334A30 on ivory 8.6:1 · ivory on green button 9.2:1
-       deep red #93130F on ivory 8.0:1 · ivory on red 8.5:1 · red on red tint 7.3:1
-       green on green tint 7.8:1 · ivory on ink tag 15.9:1 · control border 3.4:1 */
-  --color-bg: #f5f1e6;            /* warm ivory page */
-  --color-surface: #fbf8f0;       /* paper for grouped panels and rows */
-  --color-surface-sunk: #ebe6d8;  /* quiet fills (hover, segmented control) */
-  --color-text: #12190f;          /* near-black ink: primary text */
-  --color-text-muted: #546556;    /* sage: secondary details (email, hints) */
-  --color-line: #d9d3c3;          /* fine dividers between rows */
-  --color-line-strong: #7d8574;   /* input and control borders */
-  --color-accent: #334a30;        /* forest green: the primary call to action + selected */
-  --color-accent-hover: #22331f;
-  --color-on-accent: #fbf8f0;
-  --color-accent-tint: #e2e8da;   /* background of a selected choice / "Served" status */
-  --color-danger: #93130f;        /* deep red: destructive actions and errors ONLY */
-  --color-danger-hover: #640906;
-  --color-on-danger: #fbf8f0;
-  --color-danger-bg: #f6e3df;
-  --color-success: #334a30;       /* "Served" status text (paired with a check mark + label) */
-  --color-tag: #12190f;           /* dark tag labels ("Next up", wordmark) */
-  --color-on-tag: #f5f1e6;
-  --color-decor: #8aa37e;         /* light sage: decoration only, never text */
-  --color-focus: #12190f;         /* focus ring = ink, visible on ivory and next to green */
-  --color-backdrop: rgb(18 25 15 / 0.6);
-  /* Dark "shop sign" surfaces: the client brand panel and the owner navigation rail. */
-  --color-ink-surface: #12190f;
-  --color-ink-raised: #1d2719;    /* hover / selected item on the dark rail */
-  --color-on-ink: #fbf8f0;        /* 16.9:1 on ink */
-  --color-on-ink-muted: #b8c2ad;  /* 9.7:1 on ink */
-  --color-on-ink-accent: #8aa37e; /* sage, 6.5:1 on ink: "current" marker on dark surfaces */
-  --color-ink-line: #3a4535;      /* decorative dividers on ink (not text) */
+       ink #242922 on paper 13.0:1 · muted #596052 on paper 5.7:1, on sunk fill 5.1:1
+       brick red text #A93625 on paper 5.7:1 · cream on red button 6.1:1 · dark red on red tint 7.1:1
+       danger #8F2417 on paper 7.6:1 · cream on danger 8.2:1 · served green on tint 7.1:1
+       cream on charcoal 12.8:1 · gold #E3C48C on charcoal 8.7:1 · control border 3.4:1 */
+  --color-bg: #f3f0e7;            /* warm paper page */
+  --color-surface: #fffcf5;       /* lighter paper for rows, inputs and panels */
+  --color-surface-sunk: #e8e3d7;  /* quiet fills (hover, the booking band) */
+  --color-text: #242922;          /* charcoal ink: primary text */
+  --color-text-muted: #596052;    /* secondary details (email, hints) */
+  --color-line: #cdcdbf;          /* fine dividers between rows */
+  --color-line-strong: #7c8372;   /* input and control borders */
+  --color-accent: #a93625;        /* brick red: the primary call to action, eyebrows, selected */
+  --color-accent-hover: #842718;
+  --color-on-accent: #fff8eb;
+  --color-accent-tint: #f2dfd7;   /* background of a selected menu row */
+  --color-danger: #8f2417;        /* darker red for destructive actions and errors; always paired
+                                     with a text cue ("Cancel appointment", "Erase") and its own shape */
+  --color-danger-hover: #6b190f;
+  --color-on-danger: #fff8eb;
+  --color-danger-bg: #f6e2dd;
+  --color-success: #2f5233;       /* "Served" status text (with a check mark + label) */
+  --color-success-bg: #e1e8da;
+  --color-tag: #242922;           /* dark labels (selected filter) */
+  --color-on-tag: #f3f0e7;
+  --color-focus: #242922;         /* focus ring = charcoal, visible on paper and next to red */
+  --color-backdrop: rgb(37 42 39 / 0.6);
+  /* Dark "shop" blocks: the client brand panel and the owner navigation rail. */
+  --color-ink-surface: #252a27;   /* charcoal */
+  --color-ink-raised: #30362f;    /* hover / selected item on the dark rail */
+  --color-on-ink: #f3f0e7;        /* 12.8:1 on charcoal */
+  --color-on-ink-muted: #c6cbbd;  /* 8.8:1 on charcoal */
+  --color-on-ink-accent: #e3c48c; /* gold, 8.7:1 on charcoal: "STUDIO", labels, current marker */
+  --color-ink-line: #5e6658;      /* decorative dividers on charcoal (not text) */
 
   /* ----- Typography ----- */
-  /* Painted-sign display face: a bold, condensed sans for the wordmark and major headings.
-     All system fonts (nothing downloaded): Bahnschrift on Windows, DIN / Avenir Next Condensed
-     on macOS, Roboto Condensed on Android/Linux, then Arial Narrow. font-stretch narrows the
-     variable fonts that support it. */
-  --font-display: Bahnschrift, "DIN Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
-  --font-display-stretch: 75%;
-  --font-weight-display: 700;
+  /* Display face: Impact, the heavy condensed poster type of the reference (a system font on
+     Windows and macOS, nothing downloaded). Arial Narrow / Franklin Gothic are the fallbacks.
+     Impact is already heavy and narrow, so no extra bold or stretch is applied. */
+  --font-display: Impact, "Haettenschweiler", "Arial Narrow", "Franklin Gothic Medium", sans-serif;
+  --font-display-stretch: normal;
+  --font-weight-display: 400;
   /* Readable sans for names, controls, prices and body text. */
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Small uppercase tags ("NEXT UP", "SERVED", eyebrows), like the Iron & Ivy labels. */
-  --font-label: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* Small uppercase labels ("NEXT UP", "SERVED", eyebrows): bold, letter-spaced sans. */
+  --font-label: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-weight-label: 700;
 
   --font-size-xs: 0.8125rem;
   --font-size-sm: 0.875rem;
@@ -68,11 +70,11 @@
   --font-weight-medium: 550;
   --font-weight-bold: 650;
   --line-height: 1.55;
-  --line-height-tight: 1.15;
+  --line-height-tight: 1.05;
   --letter-spacing-caps: 0.16em;
-  --letter-spacing-tag: 0.08em;
-  --letter-spacing-display: 0;
-  --letter-spacing-sign: 0.42em;
+  --letter-spacing-tag: 0.13em;
+  --letter-spacing-display: 0.01em;
+  --letter-spacing-sign: 0.25em;
 
   /* ----- Space (4px based scale) ----- */
   --space-1: 0.25rem;
@@ -86,11 +88,12 @@
   --space-9: 6rem;
 
   /* ----- Shape ----- */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
+  --radius-sm: 0;                   /* square corners, like the reference */
+  --radius-md: 0;
   --radius-pill: 999px;
   --border-width: 1px;
   --border-width-strong: 2px;
+  --border-width-heavy: 5px;         /* the thick red rule (summary, panels) */
   --focus-ring: 3px solid var(--color-focus);
   --focus-offset: 3px;
   --chart-stroke: 1.5px;             /* outline of 'booked' bars */
@@ -101,7 +104,7 @@
   --gutter: clamp(1rem, 4vw, 2.5rem);  /* side padding; 16px on a 375px phone */
   --narrow-width: 28rem;
   --summary-width: 20rem;
-  --staff-time-width: 7rem;          /* aligned time column in the appointment book */
+  --staff-time-width: 8.25rem;       /* aligned time column (wide enough for "10:00 AM" in Impact) */
   --rail-width: 15rem;               /* owner navigation rail (desktop) */
   --workspace-width: 46rem;          /* booking workspace reading width */
   --stripe-height: 0.375rem;         /* barber-stripe band on the staff bar */

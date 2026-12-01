@@ -249,7 +249,33 @@ Fixed during testing: the desktop wordmark overflowed the panel (now sized with 
 Not run: real screen readers, Firefox/Safari, a fresh double-click of start.cmd (launcher and
 server code unchanged since the earlier launcher test), and a photo in the brand panel (none supplied).
 
-## 8. Not verified
+## 8. Update 2026-12-01: "The Barber Club" restyle (style only)
+
+Elian kept the layout, calls to action and behavior, and asked for the visual style of the attached
+02-barber-club reference. Only `css/style.css` (tokens), `css/components.css` and one decorative image
+in `index.html` changed; no JavaScript changed. Screenshots: `screenshots/barber-club/`.
+
+Style mapped from the reference: warm paper `#F3F0E7`, charcoal ink `#242922`, brick red `#A93625`
+primary buttons and eyebrows, square corners, Impact uppercase headings, bold letter-spaced labels,
+charcoal + gold dark blocks, thick red rules, ink-outlined secondary buttons, and the reference's
+barber-chair illustration (`img/barber-chair.svg`, plain SVG shown via `<img>`, checked for scripts
+and external references: none) in the desktop brand panel.
+
+Contrast (WCAG formula) for 27 real pairs, all AA: ink on paper 13.0:1, muted 5.7:1 (5.1:1 on the
+sunk fill), red text on paper 5.7:1, cream on red button 6.1:1, gold on charcoal 8.7:1, danger 7.6:1,
+served green on its tint 7.1:1, control borders 3.4:1.
+
+Checks rerun (same scripts as section 7, throwaway headless Edge profile, server from `start.cmd`):
+keyboard menu selection (Space/arrows), summary text and buttons at every stage, back navigation keeping
+a valid time, invalid data, complete booking with no plaintext stored, booking reaching the owner agenda
+with Next up, filter-specific empty states, no horizontal overflow at 375/768/1280 for client, owner and
+revenue, owner tab order, Revenue via keyboard, Lock clearing client text, Trusted Types still blocking
+HTML sinks. All passed with the same results as before the restyle.
+
+Fixed during testing: the barber-chair art was cropped (now shown whole), and "10:00 AM" wrapped in
+the wider Impact time column (column widened).
+
+## 9. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.
