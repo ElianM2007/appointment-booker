@@ -5,179 +5,82 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Northside Studio: haircuts and color. Pick a service from the menu and book a time online.">
-  <title>Northside Studio | Book a haircut or color</title>
+  <meta name="description" content="Northside Studio: haircuts, beard trims and color, by appointment. Browse the lookbook and book online.">
+  <title>Northside Studio | Haircuts &amp; color, by appointment</title>
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/components.css">
-  <script type="module" src="js/book.js"></script>
+  <script type="module" src="js/home.js"></script>
 </head>
-<body class="client">
-  <a class="skip-link" href="#main">Skip to booking</a>
+<body class="home">
+  <a class="skip-link" href="#main">Skip to main content</a>
 
-  <!-- Desktop: a one-third brand panel beside the booking workspace.
-       Phone: a compact masthead, so customers reach the service menu immediately. -->
-  <header class="brand-panel">
-    <a class="sign" href="index.html" aria-label="Northside Studio, home">
-      <span class="sign__name" aria-hidden="true">Northside</span>
-      <span class="sign__studio" aria-hidden="true">Studio</span>
+  <header class="masthead">
+    <a class="masthead__brand" href="index.html" aria-label="Northside Studio, home page">
+      <span class="masthead__emblem" aria-hidden="true"><img src="img/barber-chair.svg" alt="" width="700" height="760"></span>
+      <span class="sign" aria-hidden="true">
+        <span class="sign__name">Northside</span>
+        <span class="sign__studio">Studio</span>
+      </span>
     </a>
-    <p class="brand-panel__tagline">Haircuts &amp; color, by appointment.</p>
-
-    <!-- Decorative illustration from the Barber Club style reference (desktop only). -->
-    <figure class="brand-panel__art">
-      <img src="img/barber-chair.svg" alt="" width="700" height="760">
-    </figure>
-
-    <!-- No licensed photo ships with the project, so the panel works through type alone.
-         To add a black-and-white photo, see BRAND_PHOTO in js/book.js and img/README.md. -->
-    <figure id="brand-media" class="brand-panel__media" hidden></figure>
-
-    <section class="brand-panel__hours" aria-labelledby="hours-title">
-      <h2 id="hours-title" class="brand-panel__label">Opening hours</h2>
-      <dl class="hours" data-hours></dl>
-    </section>
-
-    <nav class="brand-panel__links" aria-label="Site">
-      <ul>
-        <li><a href="owner.html">Owner access</a></li>
+    <nav class="masthead__nav" aria-label="Main">
+      <ul class="masthead__links">
+        <li><a href="#lookbook">Lookbook</a></li>
+        <li><a href="#studio">Studio &amp; hours</a></li>
+        <li><a href="book.html">Book</a></li>
       </ul>
     </nav>
-    <p class="brand-panel__note">Class demo: bookings stay in this browser; contact details are encrypted.</p>
   </header>
 
-  <main id="main" class="workspace" tabindex="-1">
-    <section id="book" class="booking" aria-labelledby="booking-title">
-      <header class="booking__head">
-        <h1 id="booking-title" class="booking__title">Book an appointment</h1>
-
-        <!-- Compact progress: finished steps are buttons, so customers can go back. -->
-        <nav id="progress" class="progress" aria-label="Booking steps" hidden>
-          <ol class="progress__list">
-            <li class="progress__item">
-              <button class="progress__step" type="button" data-action="go-stage" data-stage="service">
-                <span class="progress__num" aria-hidden="true">1</span>
-                <span class="progress__label">Service</span><span class="visually-hidden progress__state"></span>
-              </button>
-            </li>
-            <li class="progress__item">
-              <button class="progress__step" type="button" data-action="go-stage" data-stage="time">
-                <span class="progress__num" aria-hidden="true">2</span>
-                <span class="progress__label">Date &amp; time</span><span class="visually-hidden progress__state"></span>
-              </button>
-            </li>
-            <li class="progress__item">
-              <button class="progress__step" type="button" data-action="go-stage" data-stage="details">
-                <span class="progress__num" aria-hidden="true">3</span>
-                <span class="progress__label">Details</span><span class="visually-hidden progress__state"></span>
-              </button>
-            </li>
-          </ol>
-        </nav>
-      </header>
-
-      <p id="load-status" class="status" role="status">Loading the service menu…</p>
-      <p id="load-retry" class="status-action" hidden>
-        <button class="button button--secondary" type="button" data-action="retry-load">Try again</button>
+  <main id="main" tabindex="-1">
+    <!-- ===== The cover: an asymmetric editorial layout around one portrait ===== -->
+    <section class="cover" aria-labelledby="cover-title">
+      <p class="cover__kicker"><span class="cover__brand">Northside Studio</span> <span class="cover__line">Haircuts &amp; color, by appointment.</span></p>
+      <h1 id="cover-title" class="cover__title">Haircuts, beard trims <span class="cover__amp">&amp;</span> color</h1>
+      <p class="cover__actions">
+        <a class="button button--primary" href="book.html">Book an appointment</a>
+        <a class="button button--text" href="#lookbook">See the lookbook</a>
       </p>
-
-      <form id="booking-form" class="booking__form" novalidate hidden>
-        <!-- Stage 1: the service menu -->
-        <section id="stage-service" class="stage" data-stage="service" aria-labelledby="stage-service-title">
-          <h2 id="stage-service-title" class="stage__title" tabindex="-1">Choose a service</h2>
-          <fieldset class="menu" aria-describedby="service-error">
-            <legend class="visually-hidden">Service</legend>
-            <ul id="service-list" class="menu__list"></ul>
-          </fieldset>
-          <p id="service-error" class="field-error" hidden></p>
-        </section>
-
-        <!-- Stage 2: date and time -->
-        <section id="stage-time" class="stage" data-stage="time" aria-labelledby="stage-time-title" hidden>
-          <h2 id="stage-time-title" class="stage__title" tabindex="-1">Pick a date and time</h2>
-          <section class="field">
-            <label class="field__label" for="date">Date</label>
-            <input id="date" class="input input--date" name="date" type="date" required aria-describedby="date-hint date-error">
-            <p id="date-hint" class="hint">You can book up to a few weeks ahead.</p>
-            <p id="date-error" class="field-error" hidden></p>
-          </section>
-
-          <fieldset class="slots" aria-describedby="slot-status slot-error">
-            <legend class="field__label">Open times</legend>
-            <p id="slot-status" class="hint" aria-live="polite"></p>
-            <p id="time-notice" class="notice" role="status" hidden></p>
-            <ul id="slot-list" class="slot-grid"></ul>
-            <p id="slot-help" hidden>
-              <button id="next-open-button" class="button button--secondary" type="button" data-action="next-open-day"></button>
-            </p>
-            <p id="slot-error" class="field-error" hidden></p>
-          </fieldset>
-        </section>
-
-        <!-- Stage 3: details -->
-        <section id="stage-details" class="stage" data-stage="details" aria-labelledby="stage-details-title" hidden>
-          <h2 id="stage-details-title" class="stage__title" tabindex="-1">Your details</h2>
-
-          <section id="error-summary" class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" hidden>
-            <h3 id="error-summary-title" class="error-summary__title">Please fix the following</h3>
-            <ul id="error-list" class="error-summary__list"></ul>
-          </section>
-
-          <section class="field">
-            <label class="field__label" for="name">Full name</label>
-            <input id="name" class="input" name="name" type="text" autocomplete="name" required maxlength="80" aria-describedby="name-error">
-            <p id="name-error" class="field-error" hidden></p>
-          </section>
-          <section class="field">
-            <label class="field__label" for="email">Email</label>
-            <input id="email" class="input" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" aria-describedby="email-hint email-error">
-            <p id="email-hint" class="hint">Only the studio can read this. No emails are sent.</p>
-            <p id="email-error" class="field-error" hidden></p>
-          </section>
-          <section class="field">
-            <label class="field__label" for="phone">Phone <span class="optional">(optional)</span></label>
-            <input id="phone" class="input" name="phone" type="tel" autocomplete="tel" maxlength="20" aria-describedby="phone-error">
-            <p id="phone-error" class="field-error" hidden></p>
-          </section>
-          <section class="field">
-            <label class="field__label" for="note">Anything we should know? <span class="optional">(optional)</span></label>
-            <textarea id="note" class="input" name="note" rows="3" maxlength="300" aria-describedby="note-hint note-error"></textarea>
-            <p id="note-hint" class="hint">Up to 300 characters.</p>
-            <p id="note-error" class="field-error" hidden></p>
-          </section>
-        </section>
-
-        <!-- Inline summary, directly below the choices: what you picked + the next action. -->
-        <section id="summary" class="summary" aria-labelledby="summary-title">
-          <h2 id="summary-title" class="visually-hidden">Your booking</h2>
-          <p id="summary-text" class="summary__text" aria-live="polite"></p>
-          <p class="summary__actions">
-            <button id="back-button" class="button button--text" type="button" data-action="back" hidden>Back</button>
-            <button id="next-button" class="button button--primary" type="button" data-action="next" hidden>Continue</button>
-            <button id="submit-button" class="button button--primary" type="submit" hidden>Confirm booking</button>
-          </p>
-        </section>
-      </form>
-
-      <!-- After a successful save -->
-      <section id="confirmation" class="confirmation" aria-labelledby="confirmation-title" hidden>
-        <h2 id="confirmation-title" class="stage__title" tabindex="-1">You’re booked</h2>
-        <dl id="confirmation-details" class="receipt"></dl>
-        <p class="hint">No confirmation email is sent: this class demo keeps bookings in this browser, so note your reference.</p>
-        <p class="summary__actions">
-          <button class="button button--primary" type="button" data-action="book-another">Book another</button>
-        </p>
-      </section>
+      <!-- Stock photo (Pexels License, see img/PHOTO-CREDITS.md): a finished fade and beard. -->
+      <figure class="cover__media motif-corner">
+        <img class="cover__photo crop-cover" src="img/photo-cover.jpg" alt="Profile portrait of a man with a sharp fade haircut and trimmed beard" width="1400" height="2100">
+      </figure>
     </section>
 
-    <!-- Phone only: the brand panel's hours and owner link move to the end of the page. -->
-    <footer class="workspace__footer">
-      <section aria-labelledby="hours-title-mobile">
-        <h2 id="hours-title-mobile" class="brand-panel__label">Opening hours</h2>
-        <dl class="hours" data-hours></dl>
+    <!-- ===== The Lookbook: three finished looks, each a link into booking ===== -->
+    <section id="lookbook" class="lookbook" aria-labelledby="lookbook-title">
+      <header class="lookbook__head">
+        <p class="lookbook__kicker">Shop the look</p>
+        <h2 id="lookbook-title" class="lookbook__title">The Lookbook</h2>
+        <p class="hint">Pick a look to book that service. You can still change it before you confirm.</p>
+      </header>
+      <p id="lookbook-status" class="status" role="status">Loading the lookbook…</p>
+      <ul id="lookbook-list" class="lookbook__list" hidden></ul>
+    </section>
+
+    <!-- ===== The studio: photo, hours and the full menu (all four services) ===== -->
+    <section id="studio" class="studio" aria-labelledby="studio-title">
+      <figure class="studio__media motif-corner">
+        <img class="studio__photo crop-studio" src="img/photo-studio.jpg" alt="A barber chair and mirror by a brick wall in a sunlit barbershop" width="1000" height="1333" loading="lazy">
+      </figure>
+      <section id="hours" class="studio__hours" aria-labelledby="studio-title">
+        <h2 id="studio-title" class="studio__title">The studio</h2>
+        <p id="hours-today" class="studio__today"></p>
+        <dl class="hours hours--page" data-hours></dl>
+        <p class="studio__note">Times are shown in your local time. Photos are stock images until the studio's own are added.</p>
       </section>
-      <p><a href="owner.html">Owner access</a></p>
-    </footer>
+      <section id="services" class="studio__menu" aria-labelledby="services-title">
+        <h2 id="services-title" class="studio__label">The full menu</h2>
+        <p id="menu-status" class="status" role="status">Loading services…</p>
+        <ul id="home-menu" class="home-menu home-menu--dark" hidden></ul>
+        <p><a class="button button--primary" href="book.html">Book an appointment</a></p>
+      </section>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <p class="site-footer__note">Class demo: bookings stay in this browser, and contact details are encrypted.</p>
+    <p class="site-footer__links"><a class="site-footer__link" href="book.html">Book</a> <a class="site-footer__link" href="owner.html">Owner access</a></p>
+  </footer>
 </body>
 </html>

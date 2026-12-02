@@ -10,7 +10,7 @@ What it does, in order:
      message and opens nothing. It never switches ports, because a different port is a
      different browser "origin", which would hide every booking saved under :8000.
   2. Prints both URLs.
-  3. Opens the customer page and the owner page in two browser tabs. Both use exactly
+  3. Opens the Home page and the owner page in two browser tabs. Both use exactly
      the same scheme, host and port, so they share the same localStorage.
   4. Serves requests until you press Ctrl+C.
 
@@ -39,12 +39,13 @@ PORT = 8000
 ROOT = Path(__file__).resolve().parent
 
 CLIENT_URL = f"http://{HOST}:{PORT}/"
+BOOK_URL = f"http://{HOST}:{PORT}/book.html"
 OWNER_URL = f"http://{HOST}:{PORT}/owner.html"
 
 # The only files the browser may ask for. Anything that doesn't match gets a 404.
 ALLOWED = re.compile(
     r"^(?:"
-    r"index\.html|owner\.html"
+    r"index\.html|book\.html|owner\.html"
     r"|css/[A-Za-z0-9_-]+\.css"
     r"|js/[A-Za-z0-9_-]+\.js"
     r"|data/[A-Za-z0-9_-]+\.json"
@@ -178,7 +179,8 @@ def main():
     print()
     print("  Northside Studio is running.")
     print()
-    print(f"  Customer booking page:  {CLIENT_URL}")
+    print(f"  Home page:              {CLIENT_URL}")
+    print(f"  Booking:                {BOOK_URL}")
     print(f"  Owner dashboard:        {OWNER_URL}")
     print()
     print("  Press Ctrl+C to stop the server.")

@@ -23,7 +23,7 @@
 
 import { el, clear, byId, applyBusinessName } from './dom.js';
 import { loadConfig, formatPrice, formatDuration } from './config.js';
-import { formatDate, formatTime, toISODate, isActiveBooking } from './slots.js';
+import { formatDate, formatTime, toISODate, addDays, isActiveBooking } from './slots.js';
 import { getBookings, getOwner, saveOwner, cancelBooking, setServed, resetAll, onExternalChange } from './store.js';
 import { chartMonths, monthlyTotals, revenueSummary, drawChart, fillTable } from './revenue.js';
 import { createOwnerKeys, unlockPrivateKey, unseal } from './crypto.js';
@@ -41,6 +41,13 @@ const FILTERS = {
   all: 'Every booking saved on this device.',
 };
 const VIEWS = ['appointments', 'revenue'];
+/** The page heading names the filter that is showing, so the heading never disagrees with the list. */
+const FILTER_TITLES = {
+  today: 'Today’s appointments',
+  upcoming: 'Upcoming appointments',
+  past: 'Past appointments',
+  all: 'All appointments',
+};
 
 const ui = {
   status: byId('owner-status'),
@@ -57,6 +64,9 @@ const ui = {
   appointmentsTitle: byId('appointments-title'),
   todayLabel: byId('today-label'),
   filterHelp: byId('filter-help'),
+  undoBar: byId('undo-bar'),
+  undoText: byId('undo-text'),
+  undoButton: byId('undo-button'),
   countToday: byId('count-today'),
   countUpcoming: byId('count-upcoming'),
   days: byId('agenda-days'),
@@ -85,6 +95,7 @@ const state = {
   filter: 'upcoming',        // 'today' | 'upcoming' | 'past' | 'all'
   failedAttempts: 0,
   pendingAction: null,       // what the confirm dialog will do: { type: 'cancel', id } or { type: 'reset' }
+  changedId: null,           // booking whose status just changed: its row plays the feedback animation once
   details: new Map(),        // booking id -> decrypted contact details (memory only)
 };
 
@@ -202,7 +213,8 @@ async function renderView() {
 
 function renderAppointments(all) {
   const visible = filterBookings(all);
-  ui.todayLabel.textContent = formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric' });
+  ui.appointmentsTitle.textContent = FILTER_TITLES[state.filter];
+  ui.todayLabel.textContent = `Today is ${formatDate(todayISO(), { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`;
   const checked = document.getElementById(`filter-${state.filter}`);
   if (checked) checked.checked = true;
   ui.filterHelp.textContent = FILTERS[state.filter];
@@ -216,6 +228,7 @@ function renderAppointments(all) {
 function renderSchedule(visible, nextUpId) {
   clear(ui.days);
   const today = todayISO();
+  const tomorrow = toISODate(addDays(new Date(), 1));
   const groups = new Map();
   for (const booking of visible) {
     if (!groups.has(booking.date)) groups.set(booking.date, []);
@@ -225,9 +238,17 @@ function renderSchedule(visible, nextUpId) {
     const headingId = `day-${date}`;
     ui.days.append(
       el('section', { class: 'day', 'aria-labelledby': headingId },
+        // Each group is headed by its real date (with a "Today" / "Tomorrow" hint where it applies).
         el('h2', { class: 'day__title', id: headingId },
-          el('span', { text: formatDate(date) }),
+          // Calendar-style tile: the big day number with the short weekday and month. It repeats
+          // the date that follows in text, so it is hidden from screen readers.
+          el('span', { class: 'day__cal', 'aria-hidden': 'true' },
+            el('span', { class: 'day__num', text: formatDate(date, { day: 'numeric' }) }),
+            el('span', { class: 'day__mon', text: `${formatDate(date, { weekday: 'short' })} ${formatDate(date, { month: 'short' })}` }),
+          ),
+          el('time', { class: 'day__date', datetime: date, text: formatDate(date, { weekday: 'long', month: 'long', day: 'numeric' }) }),
           date === today ? el('span', { class: 'tag tag--outline', text: 'Today' }) : '',
+          date === tomorrow ? el('span', { class: 'tag tag--outline', text: 'Tomorrow' }) : '',
           el('span', { class: 'day__count', text: plural(bookings.length, 'appointment') }),
         ),
         el('ol', { class: 'day__list' }, ...bookings.map((booking) => appointmentRow(booking, booking.id === nextUpId))),
@@ -246,7 +267,8 @@ function appointmentRow(booking, isNextUp) {
   const service = serviceById(booking.serviceId);
   const details = state.details.get(booking.id);
   const name = customerName(booking);
-  const classes = ['appt', isNextUp ? 'appt--next' : '', booking.servedAt ? 'appt--served' : ''].filter(Boolean).join(' ');
+  // appt--changed plays a one-time status animation on the row the owner just marked or undid.
+  const classes = ['appt', isNextUp ? 'appt--next' : '', booking.servedAt ? 'appt--served' : '', booking.id === state.changedId ? 'appt--changed' : ''].filter(Boolean).join(' ');
 
   return el('li', { class: classes },
     el('p', { class: 'appt__time numeric' },
@@ -373,17 +395,44 @@ async function toggleServed(id) {
   const served = !booking.servedAt;
   setServed(id, served);
   const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
-  const movedOut = served && state.filter === 'upcoming';
-  announce(`${service} for ${customerName(booking)} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.${movedOut ? ' It left Upcoming; find it under Today or Past.' : ''}`);
+  const message = `${service} for ${customerName(booking)} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.`;
+  announce(message);
+  state.changedId = id; // that one row animates once in the next render
   await renderView();
-  // Same row still visible (e.g. Today): focus its new button (Undo / Mark as served).
-  // Row left the list (served under Upcoming): focus the filter instead of losing focus.
+  state.changedId = null;
+  hideUndo();
   const again = [...ui.days.querySelectorAll('[data-action="toggle-served"]')].find((button) => button.dataset.id === id);
-  (again ?? document.getElementById(`filter-${state.filter}`)).focus();
+  if (again) {
+    // Same row still visible (e.g. Today): focus its new button (Undo / Mark as served).
+    again.focus();
+  } else if (served) {
+    // The served row left the current filter (e.g. Upcoming). Keep Undo reachable in a bar
+    // under the filters, and move focus there so keyboard users can undo at once.
+    showUndo(id, `${message} It moved out of this list.`);
+  } else {
+    document.getElementById(`filter-${state.filter}`)?.focus();
+  }
+}
+
+function showUndo(id, text) {
+  ui.undoText.textContent = text;
+  ui.undoButton.dataset.id = id;
+  ui.undoButton.setAttribute('aria-label', `Undo: ${text}`);
+  ui.undoBar.hidden = false;
+  ui.undoButton.focus();
+}
+
+/** The bar holds a client name, so it is cleared on lock, filter change and the next action. */
+function hideUndo() {
+  ui.undoBar.hidden = true;
+  ui.undoText.textContent = '';
+  ui.undoButton.removeAttribute('aria-label');
+  delete ui.undoButton.dataset.id;
 }
 
 function setFilter(filter) {
   state.filter = filter in FILTERS ? filter : 'upcoming';
+  hideUndo();
   return renderView();
 }
 
@@ -453,6 +502,7 @@ function lock() {
   state.details.clear();
   clear(ui.days);
   clear(ui.emptyAction);
+  hideUndo();
   ui.dialogText.textContent = ''; // the cancel dialog can hold a client name
   if (ui.dialog.open) ui.dialog.close();
   announce('Locked. Client details have been cleared from this page.');

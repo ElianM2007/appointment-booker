@@ -19,7 +19,7 @@
        The view links and Lock only appear once the schedule is unlocked: staff access stays
        behind the passcode. -->
   <header class="rail">
-    <a class="sign" href="index.html" aria-label="Northside Studio, booking site">
+    <a class="sign" href="index.html" aria-label="Northside Studio, home page">
       <span class="sign__name" aria-hidden="true">Northside</span>
       <span class="sign__studio" aria-hidden="true">Studio</span>
     </a>
@@ -31,7 +31,7 @@
       </ul>
     </nav>
     <p class="rail__tools">
-      <a class="rail__link rail__link--site" href="index.html">View<span class="rail__long"> booking</span> site</a>
+      <a class="rail__link rail__link--site" href="index.html">View<span class="rail__long"> public</span> site</a>
       <button id="lock-button" class="button button--on-ink button--small" type="button" data-action="lock" hidden>Lock</button>
     </p>
   </header>
@@ -79,12 +79,13 @@
       <!-- Header of the appointment book: the date and the one booking action. -->
       <header class="view-head">
         <hgroup class="view-head__text">
-          <h1 id="appointments-title" class="view-head__title" tabindex="-1">Appointments</h1>
-          <p id="today-label" class="view-head__date"></p>
+          <!-- The heading follows the active filter ("Upcoming appointments", "Past appointments"...). -->
+          <h1 id="appointments-title" class="view-head__heading" tabindex="-1">Upcoming appointments</h1>
+          <p id="today-label" class="view-head__meta"></p>
         </hgroup>
         <!-- The one filled button on the page. Opens the normal customer booking flow in a
              new tab, so this tab stays unlocked and shows the new booking automatically. -->
-        <a class="button button--primary view-head__action" href="index.html#book" target="_blank" rel="noopener">
+        <a class="button button--primary view-head__action" href="book.html" target="_blank" rel="noopener">
           Book appointment<span class="visually-hidden"> (opens the booking page in a new tab)</span>
         </a>
       </header>
@@ -112,6 +113,12 @@
         <p id="filter-help" class="filters__help"></p>
       </fieldset>
 
+      <!-- Shown when a served appointment leaves the current filter, so Undo stays one click away. -->
+      <p id="undo-bar" class="undo-bar" hidden>
+        <span id="undo-text" class="undo-bar__text"></span>
+        <button id="undo-button" class="button button--text button--small" type="button" data-action="toggle-served">Undo</button>
+      </p>
+
       <section id="agenda-days" class="schedule" aria-label="Appointments by day"></section>
 
       <!-- Empty result: one compact line where the rows would be, specific to the filter. -->
@@ -125,8 +132,7 @@
     <section id="view-revenue" class="staff-view" aria-labelledby="revenue-title" hidden>
       <header class="view-head">
         <hgroup class="view-head__text">
-          <h1 id="revenue-title" class="view-head__title" tabindex="-1">Revenue</h1>
-          <p class="view-head__date">Earned &amp; expected</p>
+          <h1 id="revenue-title" class="view-head__heading" tabindex="-1">Revenue</h1>
           <p class="view-head__meta"><strong>Earned</strong> = marked as served. <strong>Expected</strong> = booked, not served yet.</p>
         </hgroup>
       </header>

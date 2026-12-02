@@ -19,3 +19,6 @@ node_modules/
 
 # Python bytecode
 __pycache__/
+
+# Local archives (e.g. submission zips) stay out of the repo
+*.zip

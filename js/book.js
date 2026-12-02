@@ -18,31 +18,22 @@ import { el, clear, byId, applyBusinessName } from './dom.js';
 import { loadConfig, formatPrice, formatDuration } from './config.js';
 import {
   generateSlots, findNextOpenDate, bookingWindow, formatTime, formatDate,
-  weekdayName, hoursFor, parseISODate, toMinutes,
+  weekdayName, hoursFor, parseISODate,
 } from './slots.js';
+import { todayText, renderWeek } from './hours.js';
+import { photoFor } from './photos.js';
 import { getBookings, addBooking, getOwner, onExternalChange, SlotTakenError } from './store.js';
 import { cleanDetails, validateDetails, validateSelection } from './validate.js';
 import { seal } from './crypto.js';
 
-/**
- * Optional black-and-white photo for the brand panel. No licensed photo ships with the
- * project, so this is null and the panel works through typography alone. To add one, put a
- * photo you have the rights to in img/ and set, for example:
- *   const BRAND_PHOTO = { src: 'img/barber.jpg', alt: 'A barber trimming a client’s beard at Northside Studio' };
- * CSS crops it tightly and shows it in grayscale.
- */
-const BRAND_PHOTO = null;
-
 const STAGES = ['service', 'time', 'details'];
-const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-const DAY_LABELS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
 /** What the summary's main button says on each stage (the next action, in words). */
-const NEXT_LABELS = { service: 'Choose date & time', time: 'Add your details' };
+const NEXT_LABELS = { service: 'See available times', time: 'Add your details' };
 const BACK_LABELS = { time: 'Change service', details: 'Change time' };
 
 const ui = {
-  brandMedia: byId('brand-media'),
+  hoursToday: byId('hours-today'),
   loadStatus: byId('load-status'),
   loadRetry: byId('load-retry'),
   progress: byId('progress'),
@@ -65,6 +56,14 @@ const ui = {
   confirmation: byId('confirmation'),
   confirmationTitle: byId('confirmation-title'),
   confirmationDetails: byId('confirmation-details'),
+  cardWhen: byId('card-when'),
+  cardTime: byId('card-time'),
+  cardDay: byId('card-day'),
+  cardMonth: byId('card-month'),
+  cardRef: byId('card-ref'),
+  copyStatus: byId('copy-status'),
+  servicePhoto: byId('service-photo'),
+  cardService: byId('card-service'),
 };
 
 /** Which element to focus for each error (used by the error-summary links). */
@@ -100,23 +99,10 @@ function canOpenStage(stage) {
    Rendering: read from state, write to the DOM. Nothing else changes the page.
    ===================================================================== */
 
-/** Opening hours from business.json, consecutive equal days grouped. Fills every [data-hours] list. */
+/** Today's hours in the masthead and the week in "View hours" (shared code in js/hours.js). */
 function renderHours() {
-  const { hours } = state.config.business;
-  const groups = [];
-  for (const day of DAY_ORDER) {
-    const value = hours[day] ? `${formatTime(toMinutes(hours[day][0]))} – ${formatTime(toMinutes(hours[day][1]))}` : 'Closed';
-    const last = groups[groups.length - 1];
-    if (last && last.value === value) last.to = day;
-    else groups.push({ from: day, to: day, value });
-  }
-  for (const list of document.querySelectorAll('[data-hours]')) {
-    clear(list);
-    for (const group of groups) {
-      const days = group.from === group.to ? DAY_LABELS[group.from] : `${DAY_LABELS[group.from]}–${DAY_LABELS[group.to]}`;
-      list.append(el('dt', { text: days }), el('dd', { class: 'numeric', text: group.value }));
-    }
-  }
+  ui.hoursToday.textContent = todayText(state.config.business);
+  renderWeek(state.config.business);
 }
 
 /**
@@ -135,6 +121,7 @@ function renderServiceMenu() {
         }),
         el('label', { class: 'menu__row', for: inputId },
           el('span', { class: 'menu__check', 'aria-hidden': 'true' }),
+          el('img', { class: `menu__thumb ${photoFor(service.id).crop}`, src: photoFor(service.id).src, alt: '', width: 1000, height: 1400, loading: 'lazy' }),
           el('span', { class: 'menu__name', text: service.name }),
           el('span', { class: 'menu__description', text: service.description }),
           el('span', { class: 'menu__duration numeric', text: formatDuration(service.durationMinutes) }),
@@ -271,10 +258,29 @@ function renderSummary() {
   ui.submit.hidden = stage !== 'details';
 }
 
+/**
+ * The editorial photo beside the service list (desktop). A new <img> is created each time the
+ * choice changes, so its short fade-in animation plays (skipped with prefers-reduced-motion).
+ * Arriving from Home with ?service=color shows the same photo as Color's Lookbook card.
+ */
+let shownPhoto = null;
+function renderServicePhoto() {
+  const photo = photoFor(state.serviceId);
+  if (photo === shownPhoto) return;
+  shownPhoto = photo;
+  const service = selectedService();
+  clear(ui.servicePhoto);
+  ui.servicePhoto.append(
+    el('img', { class: `service-photo__img ${photo.crop}`, src: photo.src, alt: '', width: 1000, height: 1400 }),
+    el('figcaption', { class: 'service-photo__caption', text: service ? service.name : 'Choose your service' }),
+  );
+}
+
 function render() {
   renderSlots();
   renderStage();
   renderSummary();
+  renderServicePhoto();
 }
 
 /* =====================================================================
@@ -392,6 +398,8 @@ function onClick(event) {
     setFieldError('date', null);
     render();
     (ui.slotList.querySelector('input') ?? ui.date).focus();
+  } else if (action === 'copy-ref') {
+    copyReference();
   } else if (action === 'book-another') {
     resetBooking();
     goToStage('service');
@@ -423,6 +431,22 @@ function onChange(event) {
     return;
   }
   render();
+}
+
+/** Copy the booking reference; falls back to selecting it so Ctrl+C works. */
+async function copyReference() {
+  const text = ui.cardRef.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    ui.copyStatus.textContent = 'Copied';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(ui.cardRef);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    ui.copyStatus.textContent = 'Selected: press Ctrl+C to copy';
+  }
 }
 
 /** Typing in a details field clears its error. */
@@ -510,14 +534,20 @@ function fillList(list, rows) {
   for (const [term, value] of rows) list.append(el('dt', { text: term }), el('dd', { text: value }));
 }
 
+/**
+ * Only called AFTER addBooking() has stored the booking, so the card never shows a booking that
+ * wasn't saved. The card shows the real service, date and time; the chair "stamp" animates once
+ * because the section is revealed (CSS animation, skipped with prefers-reduced-motion).
+ */
 function showConfirmation(booking, service, details) {
-  fillList(ui.confirmationDetails, [
-    ['Reference', booking.id.slice(0, 8).toUpperCase()],
-    ['Service', `${service.name} · ${formatDuration(service.durationMinutes)}`],
-    ['When', `${formatDate(booking.date)}, ${formatTime(booking.start)} – ${formatTime(booking.end)}`],
-    ['Total', money(service.priceCents)],
-    ['Name', details.name],
-  ]);
+  ui.cardDay.textContent = formatDate(booking.date, { day: 'numeric' });
+  ui.cardMonth.textContent = formatDate(booking.date, { month: 'short' });
+  ui.cardWhen.textContent = formatDate(booking.date, { weekday: 'long', month: 'long', day: 'numeric' });
+  ui.cardTime.textContent = `${formatTime(booking.start)} – ${formatTime(booking.end)}`;
+  ui.cardService.textContent = `${service.name} · ${formatDuration(service.durationMinutes)} · ${money(service.priceCents)}`;
+  ui.cardRef.textContent = booking.id.slice(0, 8).toUpperCase();
+  ui.copyStatus.textContent = '';
+  fillList(ui.confirmationDetails, [['Name', details.name]]);
   clearErrors();
   ui.form.reset(); // the plain-text details leave the page as soon as they are saved
   state.stage = 'done';
@@ -530,6 +560,7 @@ function resetBooking() {
   ui.form.reset();
   clearErrors();
   clear(ui.confirmationDetails); // don't leave the last customer's name on a shared screen
+  for (const node of [ui.cardWhen, ui.cardTime, ui.cardDay, ui.cardMonth, ui.cardService, ui.cardRef, ui.copyStatus]) node.textContent = '';
   state.serviceId = null;
   state.start = null;
   state.notice = '';
@@ -550,12 +581,6 @@ function setUpDate() {
   ui.date.value = min;
   state.date = min;
   ui.dateHint.textContent = `Book up to ${state.config.business.bookingWindowDays} days ahead. Times are in your local time.`;
-}
-
-function setUpBrandPhoto() {
-  if (!BRAND_PHOTO) return;
-  ui.brandMedia.append(el('img', { class: 'brand-panel__photo', src: BRAND_PHOTO.src, alt: BRAND_PHOTO.alt, width: 800, height: 1000 }));
-  ui.brandMedia.hidden = false;
 }
 
 function showLoadFailure() {
@@ -579,8 +604,13 @@ async function init() {
 
   applyBusinessName(state.config.business.name);
   renderHours();
+  // Home page links look like book.html?service=color. Accept only an id that really is in
+  // services.json (the URL is user-controlled), and stay on step 1 so it can still be changed.
+  const requested = new URLSearchParams(location.search).get('service');
+  if (requested && state.config.services.some((service) => service.id === requested)) {
+    state.serviceId = requested;
+  }
   renderServiceMenu();
-  setUpBrandPhoto();
   setUpDate();
 
   if (!listenersReady) {

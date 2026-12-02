@@ -12,7 +12,7 @@ properties and vanilla ES6+ modules. No libraries, no build step.
 **Windows, one click:** double-click `start.cmd` in File Explorer (VS Code can be closed).
 It starts a small local server and opens two browser tabs:
 
-- Customer booking page: <http://127.0.0.1:8000/>
+- Home page: <http://127.0.0.1:8000/> (booking is at <http://127.0.0.1:8000/book.html>)
 - Owner dashboard: <http://127.0.0.1:8000/owner.html>
 
 Leave the black window open while you use the site; close it or press **Ctrl+C** to stop.

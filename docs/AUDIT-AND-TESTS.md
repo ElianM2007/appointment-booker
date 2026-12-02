@@ -275,7 +275,100 @@ HTML sinks. All passed with the same results as before the restyle.
 Fixed during testing: the barber-chair art was cropped (now shown whole), and "10:00 AM" wrapped in
 the wider Impact time column (column widened).
 
-## 9. Not verified
+## 9. Update 2026-12-01: masthead, centred column and owner headings (local, not pushed)
+
+Changes: compact horizontal masthead (cropped barber-chair emblem, wordmark, today's hours, native
+`<details>` "View hours"); Owner access moved to the footer; booking flow in one centred ~850px column;
+visible booking eyebrow removed (the h1 stays for screen readers); smaller stage heading and tighter
+menu rows; selected service = sage background + dark check; primary action "See available times".
+Owner: heading follows the active filter, each day group is headed by its real date (with Today /
+Tomorrow), and Next up (charcoal + gold tag), Book appointment (red filled button) and Cancel
+appointment (red ✕ text link) have distinct roles. Mark-as-served rules unchanged.
+
+Checks run (throwaway headless Edge profile, server from `start.cmd`):
+
+| Check | Observed |
+| --- | --- |
+| 1366x768, service selected | All four rows end at 500px, summary 516-589px: everything visible, no scroll |
+| 390x844, service selected | Last row ends at 612px, summary 628-737px: nothing covered, no horizontal overflow |
+| Primary action label | "See available times" |
+| Today's hours / View hours | "Open today · 9:00 AM – 5:00 PM"; disclosure opens with 5 grouped rows |
+| Back navigation | Filled details, went back to Service, came forward: service, time, name, email and note all kept |
+| Complete booking, desktop | Haircut, Wed Dec 2, 9:00 AM confirmed |
+| Complete booking, mobile | Beard trim, Wed Dec 2, 9:30 AM confirmed |
+| Owner Upcoming | Heading "Upcoming appointments", group "Wednesday, December 2 · Tomorrow" (not today), both bookings, Next up on 9:00 AM |
+| Heading per filter | "Today's appointments" (empty line shown), "Past appointments", "All appointments" |
+| Roles | Next up charcoal rgb(37,42,39); Book appointment red rgb(169,54,37); Cancel appointment text in rgb(143,36,23) with no background |
+| Lock / CSP | No client text after Lock; Trusted Types still blocks HTML sinks |
+
+## 10. Update 2026-12-01: three pages (Home, Booking, Owner) and motion (local, not pushed)
+
+Home (`index.html`) is new; the booking flow moved to `book.html` unchanged in behavior; the owner
+"Book appointment" opens `book.html`; `server.py` allowlists `book.html` and still opens Home + Owner.
+Home reads services and hours from the same JSON as booking (`js/home.js`, shared `js/hours.js`).
+`book.html?service=<id>` preselects a service only if the id exists in services.json.
+
+Checks run (throwaway headless Edge profile, server from `start.cmd`):
+
+| Check | Observed |
+| --- | --- |
+| Home | Title, h1 "Northside Studio", wordmark reveal animation, 4 service links to `book.html?service=...`, "Open today · 9:00 AM – 5:00 PM", 5 grouped hours rows, no overflow at 1366 and 390 |
+| Home -> Book an appointment | `/book.html`, service step, nothing preselected, instruction shown |
+| Home -> Color (keyboard Enter) | `/book.html?service=color`, Color checked, summary "Color · 1 hr 30 min · $90.00", button "See available times"; switching to Haircut works |
+| Summary divider | 1px border in the control-line color (no thick red rule) |
+| Keyboard focus | Tab/Shift+Tab back into the menu: 3px solid ring on the chosen row |
+| Booking, desktop | Stored count 0 -> 1, then card: "Wednesday, December 2 · 9:00 AM – 9:30 AM", "Haircut · 30 min · $35.00", stamp animation played, focus on the card heading |
+| Booking, mobile 390x844 | Last menu row ends 612px, summary 628-733px; stored 1 -> 2, card "Beard trim · 30 min · $20.00" |
+| Owner Upcoming | Heading "Upcoming appointments"; groups "Tuesday, December 1 · Today" and "Wednesday, December 2 · Tomorrow"; next client's time 28.8px vs 24px; cancel link muted until hover |
+| Status change + Undo | Marking tonight's demo booking served in Upcoming: row leaves, Undo bar appears with focus on Undo; Undo restores the row with the one-time status animation and focuses "Mark as served" |
+| Filter indicator | Label background/color transition 0.2s |
+| Cancel confirmation | Dialog "Cancel this appointment?" with a filled red "Cancel appointment"; "Keep appointment" closes it without changes |
+| Reduced motion | Home reveal and step animation report `none`, transitions 0s; content still visible and the preselect still works |
+| Bad link | `book.html?service=<img src=x>`: ignored, nothing preselected, no injected element |
+| Security | Trusted Types still block HTML sinks; no unsafe sinks, inline code or `<div>`; CSP identical on all three pages; `server.py` still 404 |
+
+Missing photo assets (not invented): one editorial barbershop photograph for the Home hero (it shows
+the barber-chair illustration from the style reference until then) and 2-3 studio photos for an
+optional studio section (omitted). No verified address exists, so none is shown.
+
+## 11. Update 2026-12-02: editorial "barber magazine" pass (local, not pushed)
+
+Art direction only; booking logic, staff controls and storage unchanged.
+- Photography: six stock photos from Pexels (Pexels License: free use, no attribution required),
+  stored in `img/` at web sizes (about 1.1 MB total), listed with sources in `img/PHOTO-CREDITS.md`.
+  They are stock images, not the studio's own; the Home studio note says so.
+- Home: asymmetric cover (portrait bleeding to the right edge, "Haircuts, beard trims & color", CTA),
+  "The Lookbook" with three looks (Haircut, Beard trim, Color) each linking to its preselected booking,
+  and a dark studio spread with photo, hours and the full four-service menu.
+- Booking: the chosen look's photo beside the list on desktop (same photo as its Lookbook card),
+  a thumbnail inside the chosen row on phones; appointment card with a perforated day stub, big date
+  and time, a copyable reference (Clipboard API, with a select-to-copy fallback) and the chair stamp.
+- Owner: calendar-style day tile on each date group, tabular-numeral times, slim striped side marker
+  for the next appointment.
+- Motif: one diagonal stripe pattern from the barber pole, on photo corners, the current booking step
+  and the next-appointment marker.
+
+Checks run (throwaway headless Edge profile, server from `start.cmd`):
+
+| Check | Observed |
+| --- | --- |
+| Images | No broken images on Home; all six photos served (200) |
+| Home desktop 1366x768 | "Book an appointment" visible above the fold; 3 looks (Haircut, Beard trim, Color) link to `book.html?service=haircut / beard-trim / color`; full menu lists all 4 services |
+| Home mobile 390x844 | CTA visible on first screen; cover cropped to 358x448 (4:5); no horizontal overflow |
+| Look -> booking (keyboard Enter on "Book color") | `book.html?service=color`, Color checked, photo beside the list = `img/look-color.jpg` (same as its Lookbook card), caption "Color" |
+| Change before booking | Switched to Haircut: radio, summary and photo (`img/look-haircut.jpg`, fade-in) all follow |
+| Keyboard focus | 3px solid ring on the chosen row |
+| Booking desktop | Stored 0 -> 1, then card: "2 Dec", "Wednesday, December 2", "9:00 AM – 9:30 AM", "Haircut · 30 min · $35.00", stamp animation; Copy -> "Copied" |
+| Booking mobile | Beard trim from `?service=beard-trim`: thumbnail only in the chosen row, side photo hidden, no overflow; stored 1 -> 2, card shown |
+| Owner | Three date groups with calendar tiles (1 Tue Dec, 2 Wed Dec, 4 Fri Dec); times use tabular numerals on one line; next appointment has the striped side marker; no overflow at 1366 or 390 |
+| Reduced motion | Photo swap, cover title and row transitions report `none` / 0s; the preselect still works |
+| Security | Trusted Types still block HTML sinks; no unsafe sinks, inline code or `<div>`; CSP identical on all three pages |
+
+Fixed during testing: the desktop cover pushed the CTA below the fold (now a fixed-height spread);
+photo `height` attributes overrode the CSS crops (now `height: auto`); owner times wrapped; the
+mobile thumbnail misaligned the row.
+
+## 12. Not verified
 
 - Real screen readers (NVDA, VoiceOver). Structure, labels and live regions were checked in the
   accessibility tree, not by listening.

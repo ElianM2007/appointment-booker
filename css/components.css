@@ -139,13 +139,19 @@
   border-color: transparent;
   background: none;
   padding-inline: var(--space-2);
-  color: var(--color-danger);
+  color: var(--color-text-muted); /* secondary: turns red only on hover/focus; the dialog confirms */
   font-weight: var(--font-weight-normal);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
 
-.button--text-danger:hover {
+.button--text-danger::before {
+  content: "✕";
+  text-decoration: none;
+}
+
+.button--text-danger:hover,
+.button--text-danger:focus-visible {
   background: var(--color-danger-bg);
   color: var(--color-danger-hover);
 }
@@ -378,41 +384,105 @@ textarea.input {
    Phone: compact masthead, then the menu straight away.
    ========================================================================== */
 
-/* ---------- Brand panel / masthead ---------- */
-.brand-panel {
+/* ---------- Compact masthead (all widths) ----------
+   Emblem + wordmark on the left, today's hours + a "View hours" disclosure on the right. */
+.masthead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-4) var(--gutter);
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--gutter);
+  border-bottom: var(--border-width-heavy) solid var(--color-accent);
   background: var(--color-ink-surface);
   color: var(--color-on-ink);
 }
 
-.brand-panel__tagline {
-  color: var(--color-on-ink-muted);
+.masthead__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-on-ink);
+  text-decoration: none;
+}
+
+.masthead__brand:hover {
+  color: var(--color-on-ink);
+}
+
+/* The chair artwork is drawn larger than the circle and shifted so only the chair shows. */
+.masthead__emblem {
+  position: relative;
+  flex: none;
+  width: var(--emblem-size);
+  height: var(--emblem-size);
+  overflow: hidden;
+  border: var(--border-width-strong) solid var(--color-on-ink-accent);
+  border-radius: var(--radius-pill);
+}
+
+.masthead__emblem img {
+  position: absolute;
+  top: -46%;
+  left: -32%;
+  width: 160%;
+  max-width: none;
+  height: auto;
+}
+
+.masthead__hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
   font-size: var(--font-size-sm);
 }
 
-.brand-panel__label {
-  color: var(--color-on-ink-accent);
-  font-family: var(--font-label);
-  font-stretch: normal;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-label);
-  letter-spacing: var(--letter-spacing-tag);
-  text-transform: uppercase;
+.masthead__today {
+  color: var(--color-on-ink);
+  font-weight: var(--font-weight-medium);
 }
 
-/* On phones only the sign and tagline show; the art, hours and links are desktop-only
-   (hours and the owner link move to the page footer). */
-.brand-panel__art,
-.brand-panel__media,
-.brand-panel__hours,
-.brand-panel__links,
-.brand-panel__note {
+/* "View hours": a native <details>, so Enter/Space open it with no script. */
+.hours-disclosure {
+  position: relative;
+}
+
+.hours-disclosure__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target-size);
+  color: var(--color-on-ink-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  list-style: none;
+  cursor: pointer;
+}
+
+.hours-disclosure__toggle::-webkit-details-marker {
   display: none;
+}
+
+.hours-disclosure__toggle::after {
+  content: "▾";
+}
+
+.hours-disclosure[open] .hours-disclosure__toggle::after {
+  content: "▴";
+}
+
+/* The open list floats under the toggle so the masthead keeps its height. */
+.hours-disclosure .hours {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  min-width: 16rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-ink-line);
+  background: var(--color-ink-surface);
+  color: var(--color-on-ink);
 }
 
 .hours {
@@ -426,113 +496,25 @@ textarea.input {
   text-align: right;
 }
 
-.brand-panel a {
-  color: var(--color-on-ink);
-}
-
-/* Optional photo: tight crop, black and white. */
-.brand-panel__photo {
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  filter: grayscale(1) contrast(1.1);
-}
-
-@media (min-width: 60rem) {
-  .client {
-    display: grid;
-    grid-template-columns: minmax(19rem, 1fr) 2fr;
-    align-items: start;
-  }
-
-  .brand-panel {
-    position: sticky;
-    top: 0;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: var(--space-5);
-    height: 100vh;
-    padding: var(--space-6);
-    overflow-y: auto;
-    container-type: inline-size; /* lets the wordmark size itself to the panel (cqi units) */
-  }
-
-  .brand-panel .sign__name {
-    font-size: var(--font-size-sign);
-  }
-
-  .brand-panel .sign__studio {
-    font-size: var(--font-size-base);
-  }
-
-  .brand-panel__tagline {
-    max-width: 18rem;
-    font-size: var(--font-size-md);
-  }
-
-  .brand-panel__media:not([hidden]) {
-    display: block;
-  }
-
-  /* The barber-chair illustration (from the reference): fills the free height of the panel. */
-  .brand-panel__art {
-    display: flex;
-    flex: 1 1 auto;
-    min-height: 0;
-    border: var(--border-width) solid var(--color-ink-line);
-  }
-
-  /* contain: show the whole illustration; its charcoal background matches the panel. */
-  .brand-panel__art img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .brand-panel__hours {
-    display: grid;
-    gap: var(--space-3);
-    padding-top: var(--space-4);
-    border-top: var(--border-width) solid var(--color-ink-line);
-  }
-
-  .brand-panel__links {
-    display: block;
-  }
-
-  .brand-panel__links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-size);
-  }
-
-  .brand-panel__note {
-    display: block;
-    color: var(--color-on-ink-muted);
-    font-size: var(--font-size-xs);
-  }
-}
-
 /* ---------- Booking workspace ---------- */
 .workspace {
   display: grid;
   align-content: start;
-  gap: var(--space-7);
-  padding: var(--space-5) var(--gutter) var(--space-6);
+  padding: var(--space-4) var(--gutter) var(--space-6);
 }
 
+/* One centred column (about 850px) on desktop. */
 .booking {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   width: 100%;
   max-width: var(--workspace-width);
+  margin-inline: auto;
 }
 
 @media (min-width: 60rem) {
   .workspace {
-    padding: var(--space-7) var(--space-8) var(--space-6);
+    padding-top: var(--space-6);
   }
 }
 
@@ -540,7 +522,7 @@ textarea.input {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-2) var(--space-4);
   padding-bottom: var(--space-3);
   border-bottom: var(--border-width) solid var(--color-line);
@@ -650,18 +632,24 @@ textarea.input {
 /* ---------- Stages ---------- */
 .booking__form {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .stage {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
+  animation: stage-in var(--duration-base) var(--easing);
+}
+
+@keyframes stage-in {
+  from { opacity: 0; transform: translateY(var(--space-2)); }
+  to { opacity: 1; transform: none; }
 }
 
 .stage__title {
-  font-size: var(--font-size-display);
-  line-height: 0.95;
+  font-size: var(--font-size-xl);
+  line-height: 1;
   letter-spacing: var(--letter-spacing-display);
   text-transform: uppercase;
   scroll-margin-top: var(--space-6);
@@ -686,13 +674,28 @@ textarea.input {
     "check name price"
     ". description duration";
   align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-5) var(--space-3) var(--space-5) var(--space-2);
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
   cursor: pointer;
 }
 
 .menu__row:hover {
   background: var(--color-surface-sunk);
+}
+
+/* Short selection transition (background + the check disc). */
+.menu__row,
+.menu__check {
+  transition: background-color var(--duration-base) var(--easing), border-color var(--duration-base) var(--easing);
+}
+
+.menu__input:checked + .menu__row .menu__check::after {
+  animation: check-in var(--duration-base) var(--easing);
+}
+
+@keyframes check-in {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
 /* The radio "dot": an empty ring, a filled green disc with ✓ when chosen. */
@@ -712,7 +715,7 @@ textarea.input {
 
 .menu__name {
   grid-area: name;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-tight);
 }
@@ -733,33 +736,35 @@ textarea.input {
 .menu__price {
   grid-area: price;
   min-width: 5ch;
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
   text-align: right;
 }
 
-/* Chosen row: check mark, green bar on the left, tinted background, green name. */
+/* Chosen row: subtle sage background and a dark check disc with ✓ (not color alone). */
 .menu__input:checked + .menu__row {
-  background: var(--color-accent-tint);
-  box-shadow: inset var(--space-1) 0 0 var(--color-accent);
+  background: var(--color-select-bg);
 }
 
 .menu__input:checked + .menu__row .menu__check {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--color-select-mark);
+  background: var(--color-select-mark);
+  color: var(--color-surface);
 }
 
 .menu__input:checked + .menu__row .menu__check::after {
   content: "✓";
 }
 
-.menu__input:checked + .menu__row .menu__name {
-  color: var(--color-accent-hover);
-}
-
+/* Clear keyboard focus: a thick ink ring inside the row plus an underlined name. */
 .menu__input:focus-visible + .menu__row {
   outline: var(--focus-ring);
   outline-offset: calc(var(--focus-offset) * -1);
+}
+
+.menu__input:focus-visible + .menu__row .menu__name {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 @media (min-width: 48rem) {
@@ -788,9 +793,9 @@ textarea.input {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-4);
-  border-top: var(--border-width-heavy) solid var(--color-accent);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--border-width) solid var(--color-line-strong); /* quiet divider: the button stands out */
   background: var(--color-surface);
 }
 
@@ -863,27 +868,25 @@ textarea.input {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Phone footer (hours + owner link) ---------- */
-.workspace__footer {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border-top: var(--border-width-heavy) solid var(--color-accent);
-  background: var(--color-ink-surface);
-  color: var(--color-on-ink);
+/* ---------- Footer: demo note + Owner access ---------- */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) var(--gutter);
+  border-top: var(--border-width) solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
 }
 
-.workspace__footer a {
+.site-footer__link {
   display: inline-flex;
   align-items: center;
   min-height: var(--target-size);
-  color: var(--color-on-ink);
-}
-
-@media (min-width: 60rem) {
-  .workspace__footer {
-    display: none;
-  }
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
 }
 
 /* ==========================================================================
@@ -1098,6 +1101,20 @@ textarea.input {
   text-transform: uppercase;
 }
 
+/* The page heading names the active filter ("UPCOMING APPOINTMENTS"). */
+.view-head__heading {
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  letter-spacing: var(--letter-spacing-display);
+  text-transform: uppercase;
+}
+
+@media (min-width: 48rem) {
+  .view-head__heading {
+    font-size: var(--font-size-heading);
+  }
+}
+
 .view-head__date {
   font-family: var(--font-display);
   font-stretch: var(--font-display-stretch);
@@ -1165,6 +1182,15 @@ textarea.input {
 
 .filters__label:hover {
   background: var(--color-surface-sunk);
+}
+
+.filters__label {
+  transition: background-color var(--duration-base) var(--easing), color var(--duration-base) var(--easing);
+}
+
+.filters__input:checked + .filters__label::before {
+  display: inline-block;
+  animation: check-in var(--duration-base) var(--easing);
 }
 
 .filters__input:checked + .filters__label {
@@ -1285,14 +1311,36 @@ textarea.input {
   font-size: var(--font-size-xs);
 }
 
-/* "Next up" marker: a small green tag with a pointer, attached to the time. */
+/* "Next up" = a status marker, styled like the dark sign (charcoal + gold), so it can't be
+   mistaken for the red "Book appointment" button or the red "Cancel appointment" link. */
 .appt__marker {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  padding: 0;
+  color: var(--color-text);
 }
 
 .appt__marker::before {
   content: "▸ ";
+  color: var(--color-accent);
+}
+
+/* The next client: a thin brick-red rule in the left margin, and a bigger time and name. */
+/* The next appointment: a slim side marker in the barber-pole motif. */
+.appt--next::before {
+  content: "";
+  position: absolute;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  left: 0;
+  width: var(--space-1);
+  background: var(--motif-stripes);
+}
+
+.appt--next .appt__clock {
+  font-size: calc(var(--font-size-time) * 1.1); /* bigger, but still one line in the time column */
+}
+
+.appt--next .appt__name {
+  font-size: var(--font-size-lg);
 }
 
 .appt__name {
@@ -1615,4 +1663,768 @@ textarea.input {
     grid-column: 2;
     padding-inline: var(--space-7);
   }
+}
+
+/* ==========================================================================
+   4. HOME (index.html): an editorial cover, The Lookbook, the studio
+   ========================================================================== */
+
+.masthead__nav {
+  margin-left: auto;
+}
+
+.masthead__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.masthead__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-size);
+  color: var(--color-on-ink);
+  font-weight: var(--font-weight-bold);
+  text-underline-offset: 0.25em;
+}
+
+.masthead__links a:hover {
+  color: var(--color-on-ink-accent);
+}
+
+/* The motif, applied to one corner of a photo: a short diagonal-striped band. */
+.motif-corner {
+  position: relative;
+}
+
+.motif-corner::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 38%;
+  height: var(--motif-size);
+  background: var(--motif-stripes);
+}
+
+/* Photo crops: keep the haircut in frame when a photo is cut down (classes set in photos.js). */
+.crop-cover { object-position: 50% 22%; }
+.crop-haircut { object-position: 58% 32%; }
+.crop-beard { object-position: 50% 30%; }
+.crop-color { object-position: 45% 40%; }
+.crop-kids { object-position: 62% 40%; }
+.crop-studio { object-position: 40% 60%; }
+
+/* ---------- The cover ----------
+   Phone: kicker, headline, booking link, then a tight 4:5 crop of the portrait (head in frame).
+   Desktop: an asymmetric spread, text on the left, the portrait bleeding to the right edge. */
+.cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-5) var(--gutter) var(--space-6);
+}
+
+.cover__kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-width-strong) solid var(--color-text);
+}
+
+.cover__brand {
+  color: var(--color-accent);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.cover__line {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.cover__title {
+  font-size: var(--font-size-hero);
+  line-height: 0.92;
+  letter-spacing: var(--letter-spacing-display);
+  text-transform: uppercase;
+  animation: stage-in var(--duration-reveal) var(--easing) both;
+}
+
+.cover__amp {
+  color: var(--color-accent);
+}
+
+.cover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.cover__media {
+  overflow: hidden;
+  background: var(--color-ink-surface);
+}
+
+.cover__photo {
+  display: block;
+  width: 100%;
+  height: auto; /* the width/height attributes would otherwise override the aspect-ratio crop */
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+@media (min-width: 60rem) {
+  .cover {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    grid-template-rows: auto 1fr auto auto;
+    column-gap: var(--space-8);
+    /* A fixed height (not 100vh) so the booking link stays above the fold on a 768px-tall laptop. */
+    height: var(--cover-height);
+    padding: var(--space-6) 0 0 max(var(--gutter), (100% - var(--content-width)) / 2);
+  }
+
+  .cover > * {
+    grid-column: 1;
+  }
+
+  .cover__kicker { grid-row: 1; }
+  .cover__title { grid-row: 2; align-self: end; }
+  .cover__actions { grid-row: 3; padding-bottom: var(--space-6); }
+
+  /* The portrait runs full height and bleeds off the right edge, like a magazine cover. */
+  .cover__media {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: calc(var(--space-6) * -1);
+  }
+
+  .cover__photo {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+
+/* ---------- The Lookbook ---------- */
+.lookbook {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-7) max(var(--gutter), (100% - var(--content-width)) / 2);
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.lookbook__head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.lookbook__kicker {
+  color: var(--color-accent);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.lookbook__title {
+  font-size: var(--font-size-display);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.lookbook__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7);
+}
+
+.look__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "media media"
+    "number title"
+    "number meta"
+    "number link";
+  column-gap: var(--space-3);
+}
+
+.look__media {
+  grid-area: media;
+  overflow: hidden;
+  margin-bottom: var(--space-3);
+  background: var(--color-ink-surface);
+}
+
+.look__photo {
+  display: block;
+  width: 100%;
+  height: auto; /* the width/height attributes would otherwise override the aspect-ratio crop */
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform var(--duration-base) var(--easing);
+}
+
+.look__card:hover .look__photo,
+.look__card:focus-within .look__photo {
+  transform: scale(1.03);
+}
+
+.look__number {
+  grid-area: number;
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  line-height: 1;
+}
+
+.look__title {
+  grid-area: title;
+  font-size: var(--font-size-lg);
+  text-transform: uppercase;
+}
+
+.look__meta {
+  grid-area: meta;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.look__link {
+  grid-area: link;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  min-height: var(--target-size);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.look__link::after {
+  content: " ›";
+  white-space: pre;
+}
+
+@media (min-width: 48rem) {
+  /* Three tall portraits, the middle one dropped lower: a staggered magazine spread. */
+  .lookbook__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .look--2 {
+    margin-top: var(--space-8);
+  }
+
+  .look__photo {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* ---------- The studio: a dark spread with the photo, hours and the full menu ---------- */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-7) max(var(--gutter), (100% - var(--content-width)) / 2);
+  background: var(--color-ink-surface);
+  color: var(--color-on-ink);
+}
+
+.studio__media {
+  overflow: hidden;
+}
+
+.studio__photo {
+  display: block;
+  width: 100%;
+  height: auto; /* the width/height attributes would otherwise override the aspect-ratio crop */
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.studio__hours,
+.studio__menu {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.studio__title {
+  font-size: var(--font-size-display);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.studio__label {
+  color: var(--color-on-ink-accent);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.studio__today {
+  color: var(--color-on-ink-accent);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.studio .hours dt,
+.studio .hours dd {
+  color: var(--color-on-ink);
+}
+
+.studio__note,
+.studio .status {
+  color: var(--color-on-ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+@media (min-width: 60rem) {
+  .studio {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  .studio__media {
+    grid-row: 1 / span 2;
+  }
+
+  .studio__photo {
+    aspect-ratio: 3 / 4;
+  }
+}
+
+/* Full menu rows (used on the dark studio spread). */
+.home-menu {
+  border-top: var(--border-width-strong) solid currentColor;
+}
+
+.home-menu__item {
+  border-bottom: var(--border-width) solid var(--color-ink-line);
+}
+
+.home-menu__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name price"
+    "description duration"
+    "go go";
+  gap: 0 var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  color: var(--color-on-ink);
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--easing);
+}
+
+.home-menu__row:hover {
+  background: var(--color-ink-raised);
+  color: var(--color-on-ink);
+}
+
+.home-menu__row:focus-visible {
+  outline-color: var(--color-on-ink);
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+.home-menu__name {
+  grid-area: name;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.home-menu__description {
+  grid-area: description;
+  color: var(--color-on-ink-muted);
+  font-size: var(--font-size-sm);
+}
+
+.home-menu__duration {
+  grid-area: duration;
+  color: var(--color-on-ink-muted);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+
+.home-menu__price {
+  grid-area: price;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-align: right;
+}
+
+.home-menu__go {
+  grid-area: go;
+  color: var(--color-on-ink-accent);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.home-menu__row:hover .home-menu__go,
+.home-menu__row:focus-visible .home-menu__go {
+  text-decoration: underline;
+}
+
+@media (min-width: 48rem) {
+  .home-menu__row {
+    grid-template-columns: minmax(0, 1fr) 7rem 6rem 5rem;
+    grid-template-areas:
+      "name duration price go"
+      "description duration price go";
+    align-items: center;
+  }
+
+  .home-menu__go {
+    text-align: right;
+  }
+}
+
+.hours--page {
+  max-width: 24rem;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+/* ==========================================================================
+   5. BOOKING: the service photo, the mobile thumbnail, the appointment card
+   ========================================================================== */
+
+/* Desktop: the photo of the chosen look beside the list (hidden on phones). */
+.service-photo {
+  display: none;
+  overflow: hidden;
+  background: var(--color-ink-surface);
+}
+
+.service-photo__img {
+  display: block;
+  width: 100%;
+  height: auto; /* the width/height attributes would otherwise override the aspect-ratio crop */
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  animation: fade-in var(--duration-base) var(--easing);
+}
+
+.service-photo__caption {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-on-ink);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (min-width: 60rem) {
+  .stage[data-stage="service"]:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  .stage[data-stage="service"] > * {
+    grid-column: 1;
+  }
+
+  .stage[data-stage="service"] .service-photo {
+    display: block;
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+}
+
+/* Phones: a small thumbnail of the look inside the chosen row only. */
+.menu__thumb {
+  display: none;
+  grid-area: thumb;
+  width: var(--space-7);
+  height: var(--space-7);
+  object-fit: cover;
+}
+
+@media (max-width: 59.99rem) {
+  .menu__row {
+    grid-template-columns: var(--space-5) auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check thumb name price"
+      ". thumb description duration";
+  }
+
+  .menu__input:checked + .menu__row {
+    align-items: center;
+  }
+
+  .menu__input:checked + .menu__row .menu__thumb {
+    display: block;
+    animation: fade-in var(--duration-base) var(--easing);
+  }
+}
+
+/* ---------- The appointment card ----------
+   A physical card: a perforated stub with the day, a big date and time, the service,
+   a copyable reference, and the chair stamp that lands once. */
+.appt-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-line-strong);
+  background: var(--color-surface);
+  box-shadow: var(--space-1) var(--space-1) 0 var(--color-line);
+  animation: stage-in var(--duration-base) var(--easing);
+}
+
+.appt-card__stub {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--border-width-strong) dashed var(--color-line-strong);
+}
+
+.appt-card__day {
+  font-family: var(--font-display);
+  font-size: var(--font-size-display);
+  line-height: 0.9;
+}
+
+.appt-card__month {
+  color: var(--color-accent);
+  font-family: var(--font-label);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.appt-card__title {
+  color: var(--color-text-muted);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+  text-transform: uppercase;
+}
+
+.appt-card__when {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.appt-card__time {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.appt-card__service {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.appt-card__ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-line);
+}
+
+.appt-card__ref-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.appt-card__code {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-sunk);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tag);
+}
+
+.appt-card__copied {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.appt-card .receipt {
+  border-top: 0;
+}
+
+.appt-card__stamp {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: var(--space-9);
+  height: var(--space-9);
+  overflow: hidden;
+  border: var(--border-width-strong) solid var(--color-accent);
+  border-radius: var(--radius-pill);
+  transform: rotate(-12deg);
+  animation: stamp var(--duration-stamp) var(--easing-stamp) both;
+}
+
+.appt-card__stamp img {
+  position: absolute;
+  top: -46%;
+  left: -32%;
+  width: 160%;
+  max-width: none;
+  height: auto;
+}
+
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(1.8) rotate(-30deg); }
+  70% { opacity: 1; transform: scale(0.95) rotate(-10deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+}
+
+@media (min-width: 48rem) {
+  /* The stub moves to the left, separated by a perforated line, like a tear-off card. */
+  .appt-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "stub title"
+      "stub when"
+      "stub time"
+      "stub service"
+      "stub ref"
+      "stub details";
+    column-gap: var(--space-5);
+    padding-right: calc(var(--space-5) + var(--space-9));
+  }
+
+  .appt-card > * { grid-column: 2; }
+
+  .appt-card__stub {
+    grid-area: stub;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-5) 0 0;
+    border-bottom: 0;
+    border-right: var(--border-width-strong) dashed var(--color-line-strong);
+  }
+
+  .appt-card__stamp { grid-column: auto; }
+}
+
+/* Booking progress: the current step gets a short underline in the motif. */
+.progress__step {
+  position: relative;
+}
+
+.progress__step.is-current::after {
+  content: "";
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-1);
+  left: var(--space-2);
+  height: var(--space-1);
+  background: var(--motif-stripes);
+}
+
+/* ---------- Owner ledger details ---------- */
+.appt {
+  position: relative;
+}
+
+/* Calendar-style tile on each date group. */
+.day__cal {
+  display: inline-grid;
+  justify-items: center;
+  min-width: var(--space-8);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width-strong) solid var(--color-text);
+  background: var(--color-surface);
+  line-height: 1;
+}
+
+.day__num {
+  font-family: var(--font-display);
+  font-size: var(--font-size-cal);
+}
+
+.day__mon {
+  color: var(--color-accent);
+  font-family: var(--font-label);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-label);
+  letter-spacing: var(--letter-spacing-tag);
+}
+
+.day__title {
+  align-items: center;
+}
+
+/* Times in tabular numerals so the digits line up row under row. */
+.appt__clock {
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   6. OWNER motion: status feedback on the changed row, and the Undo bar
+   ========================================================================== */
+
+.appt--changed {
+  animation: status-flash var(--duration-feedback) var(--easing);
+}
+
+.appt--changed .label {
+  animation: check-in var(--duration-base) var(--easing);
+}
+
+@keyframes status-flash {
+  from { background-color: var(--color-select-bg); }
+  to { background-color: transparent; }
+}
+
+.undo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-left: var(--border-width-heavy) solid var(--color-success);
+  background: var(--color-success-bg);
+  animation: stage-in var(--duration-base) var(--easing);
+}
+
+.undo-bar__text {
+  color: var(--color-success);
+  font-weight: var(--font-weight-medium);
 }

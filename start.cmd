@@ -1,7 +1,7 @@
 @echo off
 rem ==========================================================================
 rem  start.cmd: double-click to run Northside Studio locally.
-rem  Starts server.py (Python 3, standard library only) and opens the customer
+rem  Starts server.py (Python 3, standard library only) and opens the Home
 rem  page and the owner dashboard in two browser tabs. Close this window or
 rem  press Ctrl+C to stop. Works from any folder, including paths with spaces.
 rem ==========================================================================
