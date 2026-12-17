@@ -1,7 +1,7 @@
 /**
  * home.js: the Home page (the editorial cover).
  *
- * It reads the same data as the booking flow (data/services.json and data/business.json via
+ * It reads the same data as the booking flow (the shop and services tables, via
  * js/config.js), so the prices, durations and hours shown here can never disagree with booking.
  * Every service link is a plain link to book.html?service=<id>; book.js preselects that service
  * and the customer can still change it.

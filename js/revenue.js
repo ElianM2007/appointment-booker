@@ -3,7 +3,7 @@
  *
  * "Earned" means appointments the owner marked as served (booking.servedAt).
  * "Booked" means appointments not marked as served yet (money still expected).
- * Prices always come from services.json, so changing a price there changes the chart.
+ * The price is the one saved with each booking, so raising a price later doesn't rewrite the past.
  *
  * The chart is plain SVG built with svg() from dom.js: no chart library.
  * Every number is also in a real <table> for screen readers and for checking.
@@ -11,7 +11,7 @@
 'use strict';
 
 import { el, svg, clear } from './dom.js';
-import { toISODate, isActiveBooking } from './slots.js';
+import { toISODate, isActiveBooking, shopNow } from './slots.js';
 
 export const MONTHS_SHOWN = 6; // 4 past months, this month, next month
 
@@ -19,7 +19,7 @@ export const MONTHS_SHOWN = 6; // 4 past months, this month, next month
 const monthKey = (date) => toISODate(date).slice(0, 7);
 
 /** The month keys the chart shows, oldest first: e.g. ["2026-07", ..., "2026-12"]. */
-export function chartMonths(now = new Date()) {
+export function chartMonths(now = shopNow()) {
   const months = [];
   for (let offset = -(MONTHS_SHOWN - 2); offset <= 1; offset += 1) {
     months.push(monthKey(new Date(now.getFullYear(), now.getMonth() + offset, 1)));
@@ -47,7 +47,7 @@ export function monthlyTotals(bookings, priceOf, months) {
 }
 
 /** Pure math: the headline numbers next to the chart. */
-export function revenueSummary(bookings, priceOf, now = new Date()) {
+export function revenueSummary(bookings, priceOf, now = shopNow()) {
   const served = bookings.filter((booking) => booking.servedAt);
   const earnedAll = served.reduce((sum, booking) => sum + priceOf(booking), 0);
   const thisMonth = monthKey(now);

@@ -1,5 +1,8 @@
 # Audit and test log: Northside Studio redesign
 
+> **Note (2026-12-17):** this log describes the course version (localStorage + Web Crypto, commit
+> `e91e275`). The Supabase version replaces that storage; its access rules are in `supabase/migrations/`.
+
 Date: 2026-11-27. Browser: Chromium (Claude desktop app browser pane).
 Served with a local static server on test-only origins (`http://127.0.0.1:8765`, and
 `:8766` for the failure test), so test bookings never touched anyone's real saved data.

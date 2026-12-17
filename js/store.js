@@ -1,17 +1,20 @@
 /**
- * store.js: the app's single source of truth, kept in localStorage.
- * Anything read back from storage is treated as untrusted (a user or an
- * extension could edit it), so every record is shape-checked on the way in.
+ * store.js: every read and write of bookings, so the pages never build a URL themselves.
+ * Rows from the server are shape-checked and renamed here (start_minutes -> start).
  *
- * Stored keys:
- *   booker.v1.bookings  list of bookings; contact details are encrypted (see crypto.js)
- *   booker.v1.owner     the owner's public key and passcode-locked private key
+ * In the app a booking is { id, serviceId, date, start, end, priceCents, servedAt, details }.
+ * `date` is the shop's calendar day and start/end are minutes after midnight there; the
+ * database converts them to and from exact moments (timestamptz).
  */
 'use strict';
 
-import { overlaps } from './slots.js';
+import { publicRequest, staffRequest, ApiError } from './api.js';
 
-const KEYS = Object.freeze({ bookings: 'booker.v1.bookings', owner: 'booker.v1.owner' });
+const PAGE_SIZE = 1000; // Supabase returns at most 1000 rows per request by default
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Database codes that all mean "somebody else has that time". */
+const TAKEN_CODES = ['23P01', '23505', 'slot_unavailable'];
 
 export class SlotTakenError extends Error {
   constructor() {
@@ -20,108 +23,82 @@ export class SlotTakenError extends Error {
   }
 }
 
-function read(key, fallback) {
+const isTimeRange = (row) => Boolean(
+  row && /^\d{4}-\d{2}-\d{2}$/.test(row.day) &&
+  Number.isInteger(row.start_minutes) && Number.isInteger(row.end_minutes) &&
+  row.start_minutes < row.end_minutes,
+);
+
+const toRange = (row) => ({ date: row.day, start: row.start_minutes, end: row.end_minutes });
+
+function toBooking(row) {
+  return {
+    ...toRange(row),
+    id: row.id,
+    serviceId: row.service_id,
+    priceCents: row.price_cents,
+    servedAt: row.served_at,
+    details: { name: row.client_name, email: row.client_email, phone: row.client_phone, note: row.note },
+  };
+}
+
+const isBookingRow = (row) => isTimeRange(row) && UUID.test(row.id) &&
+  typeof row.client_name === 'string' && Number.isInteger(row.price_cents);
+
+/* ---------- visitors ---------- */
+
+/** Times already taken, without any customer data. */
+export async function getTakenSlots() {
+  const rows = await publicRequest('/rest/v1/rpc/taken_slots', { method: 'POST', body: {} });
+  if (!Array.isArray(rows)) throw new ApiError('bad_response');
+  return rows.filter(isTimeRange).map(toRange);
+}
+
+/** Save a booking and return its id. The database has the final word on whether it is free. */
+export async function addBooking({ serviceId, date, start, details }) {
   try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : JSON.parse(raw);
-  } catch {
-    return fallback; // corrupt JSON or storage blocked
+    return await publicRequest('/rest/v1/rpc/book_appointment', {
+      method: 'POST',
+      body: {
+        p_service_id: serviceId, p_day: date, p_start_minutes: start,
+        p_name: details.name, p_email: details.email, p_phone: details.phone, p_note: details.note,
+      },
+    });
+  } catch (error) {
+    if (TAKEN_CODES.includes(error.code)) throw new SlotTakenError();
+    throw error;
   }
 }
 
-function write(key, value) {
-  localStorage.setItem(key, JSON.stringify(value)); // may throw if storage is full or blocked
-}
+/* ---------- staff ---------- */
 
-const isString = (value) => typeof value === 'string';
-
-function isSealed(sealed) {
-  return sealed && isString(sealed.iv) && isString(sealed.key) && isString(sealed.data);
-}
-
-function isBooking(booking) {
-  return Boolean(
-    booking &&
-    isString(booking.id) &&
-    isString(booking.serviceId) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(booking.date) &&
-    Number.isInteger(booking.start) &&
-    Number.isInteger(booking.end) &&
-    booking.start >= 0 && booking.end <= 24 * 60 && // inside one day
-    booking.start < booking.end &&
-    isString(booking.createdAt) &&
-    // Optional: when the owner marked the service as done (ISO time). Missing = not served yet.
-    (booking.servedAt === undefined || (isString(booking.servedAt) && !Number.isNaN(Date.parse(booking.servedAt)))) &&
-    isSealed(booking.sealed),
-  );
-}
-
-function isOwner(owner) {
-  return Boolean(
-    owner && owner.version === 1 && owner.publicKey && typeof owner.publicKey === 'object' &&
-    isString(owner.salt) && isString(owner.iv) && isString(owner.wrappedPrivateKey),
-  );
-}
-
-/** All valid bookings, sorted by date then time. */
-export function getBookings() {
-  const list = read(KEYS.bookings, []);
-  if (!Array.isArray(list)) return [];
-  return list
-    .filter(isBooking)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
-}
-
-/**
- * Save a booking. The slot is re-checked here, right before writing,
- * in case another tab booked it after this page drew the time list.
- */
-export function addBooking(booking) {
-  if (!isBooking(booking)) throw new TypeError('Invalid booking');
-  const list = getBookings();
-  if (list.some((other) => other.date === booking.date && overlaps(other, booking))) {
-    throw new SlotTakenError();
+/** All bookings that aren't cancelled, by date and time. `from` skips earlier days. */
+export async function getBookings(from = null) {
+  const since = from ? `&day=gte.${from}` : '';
+  const bookings = [];
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const rows = await staffRequest(
+      `/rest/v1/staff_appointments?select=*&status=neq.cancelled${since}&order=day,start_minutes,id&limit=${PAGE_SIZE}&offset=${offset}`,
+    );
+    if (!Array.isArray(rows)) throw new ApiError('bad_response');
+    bookings.push(...rows.filter(isBookingRow).map(toBooking));
+    if (rows.length < PAGE_SIZE) return bookings;
   }
-  write(KEYS.bookings, [...list, booking]);
 }
 
-/**
- * Mark a booking as served (the customer got their service) or undo it.
- * Only the timestamp is added; customer details stay encrypted.
- */
-export function setServed(id, served) {
-  const list = getBookings().map((booking) => {
-    if (booking.id !== id) return booking;
-    const { servedAt, ...rest } = booking; // drop any old value first
-    return served ? { ...rest, servedAt: new Date().toISOString() } : rest;
+async function updateBooking(id, changes) {
+  const rows = await staffRequest(`/rest/v1/appointments?id=eq.${encodeURIComponent(id)}&status=neq.cancelled&select=id`, {
+    method: 'PATCH', body: changes, headers: { Prefer: 'return=representation' },
   });
-  write(KEYS.bookings, list);
+  if (rows?.length !== 1) throw new ApiError('not_found'); // e.g. cancelled on another device
 }
 
-/** Cancelling deletes the record, so no customer data is kept longer than needed. */
-export function cancelBooking(id) {
-  write(KEYS.bookings, getBookings().filter((booking) => booking.id !== id));
+/** Mark a booking as served or undo it. Returns the new servedAt (null = not served). */
+export async function setServed(id, served) {
+  const servedAt = served ? new Date().toISOString() : null;
+  await updateBooking(id, { status: served ? 'served' : 'booked', served_at: servedAt });
+  return servedAt;
 }
 
-export function getOwner() {
-  const owner = read(KEYS.owner, null);
-  return isOwner(owner) ? owner : null;
-}
-
-export function saveOwner(owner) {
-  if (!isOwner(owner)) throw new TypeError('Invalid owner record');
-  write(KEYS.owner, owner);
-}
-
-/** Wipe everything this app stored on this device. */
-export function resetAll() {
-  localStorage.removeItem(KEYS.bookings);
-  localStorage.removeItem(KEYS.owner);
-}
-
-/** Run `callback` when another tab changes our data (keeps every open page in sync). */
-export function onExternalChange(callback) {
-  window.addEventListener('storage', (event) => {
-    if (event.key === null || Object.values(KEYS).includes(event.key)) callback();
-  });
-}
+/** The record stays in the database as "cancelled"; its time opens up again for customers. */
+export const cancelBooking = (id) => updateBooking(id, { status: 'cancelled', served_at: null });

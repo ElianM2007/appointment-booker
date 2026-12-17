@@ -22,3 +22,8 @@ __pycache__/
 
 # Local archives (e.g. submission zips) stay out of the repo
 *.zip
+
+# Cloudflare Pages build output and database dumps (customer data)
+public/
+*.gpg
+backup*.sql

@@ -7,7 +7,7 @@
  *    the open times and the inline summary from state. The summary can't disagree with the form.
  *  - Events are delegated: one 'click' listener on <body>, plus one 'change', one 'input'
  *    and one 'submit' listener on the form. Buttons say what they do with data-action="...".
- *  - Services come from data/services.json via fetch() (js/config.js). The menu rows,
+ *  - Services come from the database via fetch() (js/config.js). The menu rows,
  *    every price and duration, and the summary all use that one list.
  *
  * Stages: 'service' -> 'time' -> 'details', then 'done' after a booking is saved.
@@ -22,14 +22,21 @@ import {
 } from './slots.js';
 import { todayText, renderWeek } from './hours.js';
 import { photoFor } from './photos.js';
-import { getBookings, addBooking, getOwner, onExternalChange, SlotTakenError } from './store.js';
+import { getTakenSlots, addBooking, SlotTakenError } from './store.js';
 import { cleanDetails, validateDetails, validateSelection } from './validate.js';
-import { seal } from './crypto.js';
 
 const STAGES = ['service', 'time', 'details'];
 
 /** What the summary's main button says on each stage (the next action, in words). */
 const NEXT_LABELS = { service: 'See available times', time: 'Add your details' };
+/** Why a booking could not be saved, by the code the database returns. */
+const SAVE_ERRORS = {
+  too_many_bookings: 'This email already has 3 upcoming appointments. Please contact the studio to book more.',
+  invalid_details: 'The studio’s system didn’t accept these details. Please check them and try again.',
+  invalid_selection: 'That service is no longer offered. Please reload the page and choose again.',
+  // The request may have arrived even if the answer didn't, so never claim it failed for sure.
+  other: 'We couldn’t confirm your booking. Check your connection and try again. If your time now shows as taken, your booking may have gone through: check with the studio.',
+};
 const BACK_LABELS = { time: 'Change service', details: 'Change time' };
 
 const ui = {
@@ -72,7 +79,8 @@ const FIELD_ORDER = ['service', 'date', 'slot', 'name', 'email', 'phone', 'note'
 const TEXT_FIELDS = ['date', 'name', 'email', 'phone', 'note'];
 
 const state = {
-  config: null,       // { business, services } from data/*.json
+  config: null,       // { business, services } from the database
+  taken: [],          // times already booked: { date, start, end }, no customer data
   stage: 'service',   // which stage is showing
   serviceId: null,    // chosen service id, e.g. 'color'
   date: '',           // chosen date, 'YYYY-MM-DD'
@@ -160,7 +168,7 @@ function renderStage() {
 /**
  * Work out the open times for the chosen service + date, then draw them.
  * If the time the customer had picked is no longer open (different service,
- * different day, or booked in another tab) it is cleared here and we say so.
+ * different day, or just booked by someone else) it is cleared here and we say so.
  */
 function renderSlots() {
   const service = selectedService();
@@ -181,13 +189,13 @@ function renderSlots() {
   } else if (state.date < min || state.date > max) {
     ui.slotStatus.textContent = `Choose a date between ${formatDate(min)} and ${formatDate(max)}.`;
   } else {
-    state.openSlots = generateSlots({ business, service, dateISO: state.date, bookings: getBookings() });
+    state.openSlots = generateSlots({ business, service, dateISO: state.date, bookings: state.taken });
     if (state.openSlots.length === 0) {
       const closed = !hoursFor(business, date);
       if (closed) ui.slotStatus.textContent = `We’re closed on ${weekdayName(state.date)}s.`;
       else if (state.date === min) ui.slotStatus.textContent = `No more open times today for ${service.name.toLowerCase()}.`;
       else ui.slotStatus.textContent = `${formatDate(state.date)} is fully booked for ${service.name.toLowerCase()}.`;
-      state.nextOpenDate = findNextOpenDate({ business, service, fromISO: state.date, bookings: getBookings() });
+      state.nextOpenDate = findNextOpenDate({ business, service, fromISO: state.date, bookings: state.taken });
       if (state.nextOpenDate) {
         ui.slotStatus.textContent += ' Pick another date, or jump to the next open day.';
         ui.nextOpenButton.textContent = `Show ${formatDate(state.nextOpenDate)}`;
@@ -226,7 +234,7 @@ function renderSlots() {
 
 /**
  * The inline summary under the choices. Before a choice: one useful instruction.
- * After: the actual choice (from services.json) next to the next action, e.g.
+ * After: the actual choice (from the service menu) next to the next action, e.g.
  *   "Haircut · 30 min · $35.00"   [Choose date & time]
  */
 function renderSummary() {
@@ -293,6 +301,23 @@ function goToStage(stage) {
   state.stage = stage;
   render();
   byId(`stage-${stage}-title`).focus();
+  if (stage === 'time') syncTaken();
+}
+
+/**
+ * Get the latest taken times while the customer is choosing one, and redraw only if they changed.
+ * A failure is ignored here: the database checks the time again when the booking is saved.
+ */
+async function syncTaken() {
+  let taken;
+  try { taken = await getTakenSlots(); } catch { return; }
+  if (JSON.stringify(taken) === JSON.stringify(state.taken)) return;
+  state.taken = taken;
+  if (state.stage !== 'time') return;
+  const focusedId = document.activeElement?.id ?? '';
+  render();
+  // Redrawing replaces the radios, so give focus back to keyboard users who were on one.
+  if (/^slot-\d+$/.test(focusedId)) (document.getElementById(focusedId) ?? ui.slotList.querySelector('input') ?? ui.date).focus();
 }
 
 /** The summary's main button: check the current stage, then move on. */
@@ -487,31 +512,20 @@ async function onSubmit(event) {
     return;
   }
 
-  const owner = getOwner();
-  if (!owner) {
-    showDetailErrors({}, 'Online booking isn’t set up yet: the studio owner needs to create a passcode on the Owner page first.');
-    return;
-  }
-
   setBusy(true);
   try {
-    const booking = {
-      id: crypto.randomUUID(),
-      serviceId: service.id,
-      date: state.date,
-      start: state.start,
-      end: state.start + service.durationMinutes,
-      createdAt: new Date().toISOString(),
-      sealed: await seal(details, owner.publicKey), // contact details are encrypted before saving
-    };
-    addBooking(booking); // checks for overlaps one last time right before writing
-    showConfirmation(booking, service, details);
+    const booking = { serviceId: service.id, date: state.date, start: state.start, end: state.start + service.durationMinutes };
+    const id = await addBooking({ ...booking, details }); // the database refuses a time that is taken
+    state.taken = [...state.taken, booking];
+    showConfirmation({ ...booking, id }, service, details);
   } catch (error) {
     if (error instanceof SlotTakenError) {
+      state.taken = await getTakenSlots().catch(() => state.taken);
+      state.start = null;
       goToStage('time');
       setFieldError('slot', 'Sorry, that time was just taken. Please choose another.');
     } else {
-      showDetailErrors({}, 'We couldn’t save your booking in this browser. Please try again.');
+      showDetailErrors({}, SAVE_ERRORS[error.code] ?? SAVE_ERRORS.other);
     }
   } finally {
     setBusy(false);
@@ -535,7 +549,7 @@ function fillList(list, rows) {
 }
 
 /**
- * Only called AFTER addBooking() has stored the booking, so the card never shows a booking that
+ * Only called AFTER the database has stored the booking, so the card never shows a booking that
  * wasn't saved. The card shows the real service, date and time; the chair "stamp" animates once
  * because the section is revealed (CSS animation, skipped with prefers-reduced-motion).
  */
@@ -580,11 +594,13 @@ function setUpDate() {
   ui.date.max = max;
   ui.date.value = min;
   state.date = min;
-  ui.dateHint.textContent = `Book up to ${state.config.business.bookingWindowDays} days ahead. Times are in your local time.`;
+  ui.dateHint.textContent = `Book up to ${state.config.business.bookingWindowDays} days ahead. Times are the studio’s local time.`;
 }
 
-function showLoadFailure() {
-  ui.loadStatus.textContent = 'Sorry, we couldn’t load the service menu. Check your connection and try again.';
+function showLoadFailure(error) {
+  ui.loadStatus.textContent = error.code === 'not_configured'
+    ? 'Online booking isn’t connected yet. Please contact the studio.'
+    : 'Sorry, we couldn’t load the service menu. Check your connection and try again.';
   ui.loadStatus.hidden = false;
   ui.loadRetry.hidden = false;
 }
@@ -596,16 +612,16 @@ async function init() {
   ui.loadRetry.hidden = true;
 
   try {
-    state.config = await loadConfig();
-  } catch {
-    showLoadFailure();
+    [state.config, state.taken] = await Promise.all([loadConfig(), getTakenSlots()]);
+  } catch (error) {
+    showLoadFailure(error);
     return;
   }
 
   applyBusinessName(state.config.business.name);
   renderHours();
   // Home page links look like book.html?service=color. Accept only an id that really is in
-  // services.json (the URL is user-controlled), and stay on step 1 so it can still be changed.
+  // the menu (the URL is user-controlled), and stay on step 1 so it can still be changed.
   const requested = new URLSearchParams(location.search).get('service');
   if (requested && state.config.services.some((service) => service.id === requested)) {
     state.serviceId = requested;
@@ -617,7 +633,10 @@ async function init() {
     ui.form.addEventListener('change', onChange);
     ui.form.addEventListener('input', onInput);
     ui.form.addEventListener('submit', onSubmit);
-    onExternalChange(render); // another tab booked something: refresh open times
+    // Coming back to this tab after a while: refresh the open times.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.stage === 'time') syncTaken();
+    });
     listenersReady = true;
   }
 

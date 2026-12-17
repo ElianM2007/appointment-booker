@@ -1,0 +1,7 @@
+# Cloudflare Pages: extra security headers for every file. The main Content-Security-Policy is
+# the <meta> tag in each page; this adds the one rule a <meta> tag can't set (no framing).
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

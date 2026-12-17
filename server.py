@@ -7,11 +7,9 @@ Optional:  --no-browser   start the server without opening any tabs
 
 What it does, in order:
   1. Binds to 127.0.0.1:8000 (and ONLY that port). If the port is busy it stops with a
-     message and opens nothing. It never switches ports, because a different port is a
-     different browser "origin", which would hide every booking saved under :8000.
+     message and opens nothing.
   2. Prints both URLs.
-  3. Opens the Home page and the owner page in two browser tabs. Both use exactly
-     the same scheme, host and port, so they share the same localStorage.
+  3. Opens the Home page and the owner page in two browser tabs.
   4. Serves requests until you press Ctrl+C.
 
 Security choices:
@@ -48,7 +46,6 @@ ALLOWED = re.compile(
     r"index\.html|book\.html|owner\.html"
     r"|css/[A-Za-z0-9_-]+\.css"
     r"|js/[A-Za-z0-9_-]+\.js"
-    r"|data/[A-Za-z0-9_-]+\.json"
     r"|img/[A-Za-z0-9_-]+\.(?:svg|png|jpe?g|webp)"
     r")$"
 )
@@ -172,8 +169,6 @@ def main():
         print()
         print("  Most likely Northside Studio is already running in another window:")
         print("  close that window (or press Ctrl+C in it), then run start.cmd again.")
-        print("  The port is never changed automatically, because bookings are saved")
-        print("  per address and a new port would not show them.")
         return 2
 
     print()

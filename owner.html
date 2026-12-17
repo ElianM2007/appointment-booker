@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://your-project.supabase.co; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>Staff | Northside Studio</title>
@@ -16,8 +16,7 @@
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <!-- Navigation rail: brand, the two staff views and the tools (left on desktop, top on phones).
-       The view links and Lock only appear once the schedule is unlocked: staff access stays
-       behind the passcode. -->
+       The view links and Sign out only appear once the owner has signed in. -->
   <header class="rail">
     <a class="sign" href="index.html" aria-label="Northside Studio, home page">
       <span class="sign__name" aria-hidden="true">Northside</span>
@@ -32,7 +31,7 @@
     </nav>
     <p class="rail__tools">
       <a class="rail__link rail__link--site" href="index.html">View<span class="rail__long"> public</span> site</a>
-      <button id="lock-button" class="button button--on-ink button--small" type="button" data-action="lock" hidden>Lock</button>
+      <button id="sign-out-button" class="button button--on-ink button--small" type="button" data-action="sign-out" hidden>Sign out</button>
     </p>
   </header>
 
@@ -40,38 +39,25 @@
     <!-- Announcements for screen readers (the change itself is visible on screen) -->
     <p id="owner-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
-    <!-- First visit: create a passcode -->
-    <section id="setup-panel" class="panel" aria-labelledby="setup-title" hidden>
-      <h1 id="setup-title" class="panel__title">Set your staff passcode</h1>
-      <p>Client details are encrypted with this passcode. There is no way to recover it, so write it down somewhere safe.</p>
-      <form id="setup-form" class="stack" novalidate>
-        <section class="field">
-          <label class="field__label" for="setup-passcode">New passcode</label>
-          <input id="setup-passcode" class="input" name="passcode" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-hint setup-error">
-          <p id="setup-hint" class="hint">At least 8 characters.</p>
-        </section>
-        <section class="field">
-          <label class="field__label" for="setup-confirm">Confirm passcode</label>
-          <input id="setup-confirm" class="input" name="confirm" type="password" autocomplete="new-password" required minlength="8" aria-describedby="setup-error">
-        </section>
-        <p id="setup-error" class="field-error" role="alert" hidden></p>
-        <button class="button button--primary" type="submit">Create passcode</button>
-      </form>
-    </section>
+    <!-- Visible connection problems (hidden while everything works) -->
+    <p id="sync-error" class="notice" role="alert" hidden></p>
 
-    <!-- Returning visit: unlock. Nothing about clients is shown here. -->
-    <section id="unlock-panel" class="panel" aria-labelledby="unlock-title" hidden>
-      <h1 id="unlock-title" class="panel__title">Unlock the schedule</h1>
-      <p class="hint">Client names and contact details stay encrypted until you unlock.</p>
-      <form id="unlock-form" class="stack" novalidate>
+    <!-- Sign in. Nothing about clients is shown here. Hidden until owner.js is ready. -->
+    <section id="login-panel" class="panel" aria-labelledby="login-title" hidden>
+      <h1 id="login-title" class="panel__title">Staff sign in</h1>
+      <p class="hint">Only the studio’s staff can see appointments and client details.</p>
+      <form id="login-form" class="stack" method="post" novalidate>
         <section class="field">
-          <label class="field__label" for="unlock-passcode">Passcode</label>
-          <input id="unlock-passcode" class="input" name="passcode" type="password" autocomplete="current-password" required aria-describedby="unlock-error">
+          <label class="field__label" for="login-email">Email</label>
+          <input id="login-email" class="input" name="email" type="email" autocomplete="username" inputmode="email" required aria-describedby="login-error">
         </section>
-        <p id="unlock-error" class="field-error" role="alert" hidden></p>
-        <button id="unlock-button" class="button button--primary" type="submit">Unlock</button>
+        <section class="field">
+          <label class="field__label" for="login-password">Password</label>
+          <input id="login-password" class="input" name="password" type="password" autocomplete="current-password" required aria-describedby="login-error">
+        </section>
+        <p id="login-error" class="field-error" role="alert" hidden></p>
+        <button id="login-button" class="button button--primary" type="submit">Sign in</button>
       </form>
-      <p class="hint">Forgot it? <button class="link-button" type="button" data-action="reset">Erase all booking data on this device</button></p>
     </section>
 
     <!-- ================= View 1: Appointments (default) ================= -->
@@ -84,7 +70,7 @@
           <p id="today-label" class="view-head__meta"></p>
         </hgroup>
         <!-- The one filled button on the page. Opens the normal customer booking flow in a
-             new tab, so this tab stays unlocked and shows the new booking automatically. -->
+             new tab, so this tab stays signed in and shows the new booking when you come back to it. -->
         <a class="button button--primary view-head__action" href="book.html" target="_blank" rel="noopener">
           Book appointment<span class="visually-hidden"> (opens the booking page in a new tab)</span>
         </a>
@@ -185,7 +171,7 @@
   </main>
 
   <footer class="owner-footer bleed">
-    <p>Class demo: bookings are stored only in this browser. Locking clears decrypted client details from the page and from memory.</p>
+    <p>Signing out clears client details from this page. Closing or refreshing the page also signs you out.</p>
   </footer>
 </body>
 </html>

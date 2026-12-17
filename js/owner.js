@@ -7,38 +7,46 @@
  *   What can I do?         ->  one clear action per row ("Mark as served", "Undo", "Cancel appointment")
  *
  * Screens, picked by render() from state:
- *   no owner record yet   -> setup panel (create passcode)
- *   locked                -> unlock panel (no client data on screen, no staff navigation)
- *   unlocked              -> one of two staff views, chosen by the URL hash:
+ *   signed out            -> sign-in panel (no client data on screen, no staff navigation)
+ *   signed in             -> one of two staff views, chosen by the URL hash:
  *                              #appointments (default)  or  #revenue
  *
- * Shared data rule: nothing is cached. Every render reads getBookings() fresh, and both views
- * are drawn from that same list. So marking served, undoing, or cancelling in Appointments is
- * already reflected the moment Revenue is opened (and in other open tabs, via the storage event).
+ * Shared data rule: both views are drawn from the one list in state.bookings. A change is saved
+ * in the database first and only then put in that list, so the screen never shows something that
+ * wasn't saved. refresh() picks up new bookings every minute while the tab is visible.
  *
- * Security: the unlocked private key lives only in memory (state.privateKey) and decrypted
- * details only in state.details. lock() empties both and removes every client name from the page.
+ * Security: hiding panels here is only convenience. The real lock is in the database, which
+ * returns no appointments unless the request carries a staff session (Row Level Security).
+ * The session and the client details live only in memory; endSession() clears both and removes
+ * every client name from the page.
  */
 'use strict';
 
 import { el, clear, byId, applyBusinessName } from './dom.js';
 import { loadConfig, formatPrice, formatDuration } from './config.js';
-import { formatDate, formatTime, toISODate, addDays, isActiveBooking } from './slots.js';
-import { getBookings, getOwner, saveOwner, cancelBooking, setServed, resetAll, onExternalChange } from './store.js';
+import { formatDate, formatTime, toISODate, addDays, isActiveBooking, shopNow } from './slots.js';
+import { signIn, signOut, isSignedIn } from './api.js';
+import { getBookings, cancelBooking, setServed } from './store.js';
 import { chartMonths, monthlyTotals, revenueSummary, drawChart, fillTable } from './revenue.js';
-import { createOwnerKeys, unlockPrivateKey, unseal } from './crypto.js';
 
-const MIN_PASSCODE = 8;
-const MAX_ATTEMPTS = 5;
-const LOCKOUT_MS = 30000;
-const REFRESH_MS = 60000; // redraw once a minute: "Next up" moves on as appointments end
+const REFRESH_MS = 60000; // once a minute: load new bookings, and "Next up" moves on as appointments end
+
+/** What to tell the owner when signing in fails, by error code. */
+const SIGN_IN_ERRORS = {
+  invalid_credentials: 'That email or password didn’t work. Please try again.',
+  email_not_confirmed: 'This account’s email isn’t confirmed yet. Confirm it in Supabase first.',
+  not_staff: 'This account doesn’t have staff access. Run supabase/add-owner.sql for it first.',
+  over_request_rate_limit: 'Too many tries. Please wait a few minutes.',
+  not_configured: 'This site isn’t connected to its database yet. See the setup guide in README.md.',
+  other: 'We couldn’t sign you in. Check your connection and try again.',
+};
 
 /** What each filter means. The help text is shown under the filters so nobody has to guess. */
 const FILTERS = {
   today: 'Everything booked for today, including clients already served.',
   upcoming: 'Clients still to see: not served yet and not finished.',
   past: 'Earlier days, newest first.',
-  all: 'Every booking saved on this device.',
+  all: 'Every booking, except cancelled ones.',
 };
 const VIEWS = ['appointments', 'revenue'];
 /** The page heading names the filter that is showing, so the heading never disagrees with the list. */
@@ -52,14 +60,12 @@ const FILTER_TITLES = {
 const ui = {
   status: byId('owner-status'),
   nav: byId('staff-nav'),
-  lockButton: byId('lock-button'),
-  setupPanel: byId('setup-panel'),
-  setupForm: byId('setup-form'),
-  setupError: byId('setup-error'),
-  unlockPanel: byId('unlock-panel'),
-  unlockForm: byId('unlock-form'),
-  unlockError: byId('unlock-error'),
-  unlockButton: byId('unlock-button'),
+  signOutButton: byId('sign-out-button'),
+  syncError: byId('sync-error'),
+  loginPanel: byId('login-panel'),
+  loginForm: byId('login-form'),
+  loginError: byId('login-error'),
+  loginButton: byId('login-button'),
   appointmentsView: byId('view-appointments'),
   appointmentsTitle: byId('appointments-title'),
   todayLabel: byId('today-label'),
@@ -89,14 +95,14 @@ const ui = {
 
 const state = {
   config: null,
-  owner: getOwner(),
-  privateKey: null,          // only set while unlocked
+  signedIn: false,           // true once the session is checked and the bookings are loaded
+  bookings: [],              // every booking with its client details (memory only)
+  changes: 0,                // counts saved changes, so an older refresh can't overwrite them
+  busy: false,               // true while a change is being saved
   view: viewFromHash(),      // 'appointments' | 'revenue'
   filter: 'upcoming',        // 'today' | 'upcoming' | 'past' | 'all'
-  failedAttempts: 0,
-  pendingAction: null,       // what the confirm dialog will do: { type: 'cancel', id } or { type: 'reset' }
+  pendingAction: null,       // what the confirm dialog will do: { type: 'cancel', id }
   changedId: null,           // booking whose status just changed: its row plays the feedback animation once
-  details: new Map(),        // booking id -> decrypted contact details (memory only)
 };
 
 /* ---------- small helpers ---------- */
@@ -116,13 +122,13 @@ function showError(node, message) {
 }
 
 const serviceById = (id) => state.config.services.find((service) => service.id === id);
-const todayISO = () => toISODate(new Date());
-const nowMinutes = () => { const now = new Date(); return now.getHours() * 60 + now.getMinutes(); };
+const todayISO = () => toISODate(shopNow());
+const nowMinutes = () => { const now = shopNow(); return now.getHours() * 60 + now.getMinutes(); };
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const minutesToHHMM = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 
-/** Price of a booking in cents, read from services.json (0 if the service was removed). */
-const priceOf = (booking) => serviceById(booking.serviceId)?.priceCents ?? 0;
+/** Price of a booking in cents: what the service cost when it was booked. */
+const priceOf = (booking) => booking.priceCents;
 const money = (cents) => formatPrice(cents, state.config.business.currency);
 /** Whole dollars for the chart labels ("$455" instead of "$455.00"). */
 const moneyShort = (cents) => new Intl.NumberFormat(undefined, { style: 'currency', currency: state.config.business.currency, maximumFractionDigits: 0 }).format(cents / 100);
@@ -130,10 +136,10 @@ const moneyShort = (cents) => new Intl.NumberFormat(undefined, { style: 'currenc
 /** Existing eligibility rule: a service can be marked as served once its day has come. */
 const canMarkServed = (booking) => booking.date <= todayISO();
 
-const customerName = (booking) => state.details.get(booking.id)?.name ?? 'Unreadable details';
+const customerName = (booking) => booking.details.name;
 
 /**
- * The bookings a filter shows (getBookings() is already sorted by date, then time).
+ * The bookings a filter shows (state.bookings is already sorted by date, then time).
  *  - today:    the whole day, served or not, so the barber sees the full shift with statuses.
  *  - upcoming: only ACTIVE bookings (isActiveBooking in slots.js: not served, not over yet).
  *              Before this redesign "upcoming" meant date >= today, which wrongly kept
@@ -155,7 +161,7 @@ function filterBookings(bookings, filter = state.filter) {
  * "Next up" = the earliest ACTIVE booking. Because the list is sorted by date and time, that is
  * simply the first active one. It returns one id (or null), so the label can only ever be on
  * ONE row, and a served or cancelled booking can never keep it (served = not active,
- * cancelled = deleted). If that booking isn't in the current filter, no row shows the label.
+ * cancelled = not in the list). If that booking isn't in the current filter, no row shows the label.
  */
 function findNextUpId(bookings) {
   return bookings.find((booking) => isActiveBooking(booking))?.id ?? null;
@@ -168,45 +174,27 @@ function unmarkedPast(bookings) {
   return bookings.filter((booking) => !booking.servedAt && (booking.date < today || (booking.date === today && booking.end <= now)));
 }
 
-/** Decrypt contact details for any booking we haven't decrypted yet. */
-async function decryptAll(bookings) {
-  await Promise.all(bookings.map(async (booking) => {
-    if (state.details.has(booking.id)) return;
-    try {
-      state.details.set(booking.id, await unseal(booking.sealed, state.privateKey));
-    } catch {
-      state.details.set(booking.id, null); // made with a different key, or tampered with
-    }
-  }));
-}
-
 /* ---------- top-level render ---------- */
 
-/** Pick the screen from state: setup, unlock, or one of the two staff views. */
+/** Pick the screen from state: sign-in, or one of the two staff views. */
 function render() {
-  const screen = !state.owner ? 'setup' : state.privateKey ? state.view : 'unlock';
-  ui.setupPanel.hidden = screen !== 'setup';
-  ui.unlockPanel.hidden = screen !== 'unlock';
+  const screen = state.signedIn ? state.view : 'login';
+  ui.loginPanel.hidden = screen !== 'login';
   ui.appointmentsView.hidden = screen !== 'appointments';
   ui.revenueView.hidden = screen !== 'revenue';
-  // Staff navigation and Lock only exist while unlocked: staff access stays behind the passcode.
-  ui.nav.hidden = !state.privateKey;
-  ui.lockButton.hidden = !state.privateKey;
+  ui.nav.hidden = !state.signedIn;
+  ui.signOutButton.hidden = !state.signedIn;
   for (const link of ui.nav.querySelectorAll('[data-view]')) {
     if (link.dataset.view === state.view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (state.privateKey) return renderView();
-  return Promise.resolve();
+  if (state.signedIn) renderView();
 }
 
-/** Draw the open staff view from a fresh copy of the bookings. */
-async function renderView() {
-  const all = getBookings();
-  await decryptAll(all);
-  if (!state.privateKey) return; // locked while we were decrypting: draw nothing
-  if (state.view === 'revenue') renderRevenue(all);
-  else renderAppointments(all);
+/** Draw the open staff view from the bookings in state. */
+function renderView() {
+  if (state.view === 'revenue') renderRevenue(state.bookings);
+  else renderAppointments(state.bookings);
 }
 
 /* ---------- Appointments view ---------- */
@@ -228,7 +216,7 @@ function renderAppointments(all) {
 function renderSchedule(visible, nextUpId) {
   clear(ui.days);
   const today = todayISO();
-  const tomorrow = toISODate(addDays(new Date(), 1));
+  const tomorrow = toISODate(addDays(shopNow(), 1));
   const groups = new Map();
   for (const booking of visible) {
     if (!groups.has(booking.date)) groups.set(booking.date, []);
@@ -265,7 +253,7 @@ function renderSchedule(visible, nextUpId) {
  */
 function appointmentRow(booking, isNextUp) {
   const service = serviceById(booking.serviceId);
-  const details = state.details.get(booking.id);
+  const { details } = booking;
   const name = customerName(booking);
   // appt--changed plays a one-time status animation on the row the owner just marked or undid.
   const classes = ['appt', isNextUp ? 'appt--next' : '', booking.servedAt ? 'appt--served' : '', booking.id === state.changedId ? 'appt--changed' : ''].filter(Boolean).join(' ');
@@ -278,13 +266,11 @@ function appointmentRow(booking, isNextUp) {
     ),
     el('h3', { class: 'appt__name', text: name }),
     el('p', { class: 'appt__service', text: service ? `${service.name} · ${formatDuration(service.durationMinutes)}` : 'Removed service' }),
-    details
-      ? el('p', { class: 'appt__contact' },
-          el('span', { text: details.email }),
-          details.phone ? el('span', { text: details.phone }) : '',
-        )
-      : el('p', { class: 'appt__contact', text: 'Encrypted with a different passcode' }),
-    details?.note ? el('p', { class: 'appt__note', text: `Note: ${details.note}` }) : '',
+    el('p', { class: 'appt__contact' },
+      el('span', { text: details.email }),
+      details.phone ? el('span', { text: details.phone }) : '',
+    ),
+    details.note ? el('p', { class: 'appt__note', text: `Note: ${details.note}` }) : '',
     el('p', { class: 'appt__actions' }, ...appointmentActions(booking, name, service)),
   );
 }
@@ -390,15 +376,19 @@ function renderRevenue(all) {
 
 /** Mark or unmark, redraw, then keep keyboard focus somewhere sensible. */
 async function toggleServed(id) {
-  const booking = getBookings().find((item) => item.id === id);
+  const booking = state.bookings.find((item) => item.id === id);
   if (!booking) return;
   const served = !booking.servedAt;
-  setServed(id, served);
+  const saved = await saveChange(async () => {
+    const servedAt = await setServed(id, served);
+    state.bookings = state.bookings.map((item) => (item.id === id ? { ...item, servedAt } : item));
+  });
+  if (!saved) return;
   const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
   const message = `${service} for ${customerName(booking)} at ${formatTime(booking.start)} ${served ? 'marked as served' : 'marked as not served'}.`;
   announce(message);
   state.changedId = id; // that one row animates once in the next render
-  await renderView();
+  renderView();
   state.changedId = null;
   hideUndo();
   const again = [...ui.days.querySelectorAll('[data-action="toggle-served"]')].find((button) => button.dataset.id === id);
@@ -422,7 +412,7 @@ function showUndo(id, text) {
   ui.undoButton.focus();
 }
 
-/** The bar holds a client name, so it is cleared on lock, filter change and the next action. */
+/** The bar holds a client name, so it is cleared on sign-out, filter change and the next action. */
 function hideUndo() {
   ui.undoBar.hidden = true;
   ui.undoText.textContent = '';
@@ -433,81 +423,116 @@ function hideUndo() {
 function setFilter(filter) {
   state.filter = filter in FILTERS ? filter : 'upcoming';
   hideUndo();
-  return renderView();
+  renderView();
 }
 
 /** Switch staff view (called on hash change, so the browser Back button works too). */
-async function showView(view, { focus = true } = {}) {
+function showView(view, { focus = true } = {}) {
   state.view = VIEWS.includes(view) ? view : 'appointments';
-  await render();
-  if (focus && state.privateKey) (state.view === 'revenue' ? ui.revenueTitle : ui.appointmentsTitle).focus();
+  render();
+  if (focus && state.signedIn) (state.view === 'revenue' ? ui.revenueTitle : ui.appointmentsTitle).focus();
 }
 
-/* ---------- setup / unlock / lock ---------- */
+/* ---------- loading and saving ---------- */
 
-async function onSetup(event) {
-  event.preventDefault();
-  const data = new FormData(ui.setupForm);
-  const passcode = String(data.get('passcode') ?? '');
-  const confirm = String(data.get('confirm') ?? '');
-
-  if (passcode.length < MIN_PASSCODE) return showError(ui.setupError, `Use at least ${MIN_PASSCODE} characters.`);
-  if (passcode !== confirm) return showError(ui.setupError, 'The two passcodes don’t match.');
-  showError(ui.setupError, null);
-
-  announce('Creating your keys…');
-  const owner = await createOwnerKeys(passcode);
-  saveOwner(owner);
-  state.owner = owner;
-  state.privateKey = await unlockPrivateKey(passcode, owner);
-  ui.setupForm.reset();
-  announce('Passcode created. You can now take bookings.');
-  await showView(state.view);
+/**
+ * Load bookings from the database. The first load gets everything (Revenue needs the history);
+ * later ones only today onwards, which keeps the data used by an all-day open tab small.
+ */
+async function loadBookings({ full = false } = {}) {
+  const today = todayISO();
+  const changesBefore = state.changes;
+  const rows = await getBookings(full ? null : today);
+  if (state.changes !== changesBefore) return; // something was saved meanwhile: these rows are old
+  state.bookings = full ? rows : [...state.bookings.filter((booking) => booking.date < today), ...rows];
 }
 
-async function onUnlock(event) {
-  event.preventDefault();
-  const passcode = String(new FormData(ui.unlockForm).get('passcode') ?? '');
-  if (!passcode) return showError(ui.unlockError, 'Enter your passcode.');
-
-  ui.unlockButton.disabled = true;
-  announce('Checking passcode…');
+/** Every minute, and when the owner comes back to this tab. */
+async function refresh() {
+  if (!state.signedIn || state.busy || document.hidden) return;
   try {
-    state.privateKey = await unlockPrivateKey(passcode, state.owner);
-    state.failedAttempts = 0;
-    showError(ui.unlockError, null);
-    ui.unlockForm.reset();
-    announce('Unlocked.');
-    await showView(state.view);
-  } catch {
-    state.failedAttempts += 1;
-    announce('');
-    if (state.failedAttempts >= MAX_ATTEMPTS) {
-      showError(ui.unlockError, 'Too many tries. Please wait 30 seconds.');
-      setTimeout(() => {
-        state.failedAttempts = 0;
-        ui.unlockButton.disabled = false;
-        showError(ui.unlockError, null);
-      }, LOCKOUT_MS);
-      return;
-    }
-    showError(ui.unlockError, 'That passcode didn’t work. Please try again.');
+    await loadBookings();
+    if (!state.signedIn) return; // signed out while loading: draw nothing
+    showError(ui.syncError, null);
+    renderView();
+  } catch (error) {
+    onRequestFailed(error, 'Can’t reach the server, so this list may be out of date. Trying again every minute.');
   }
-  if (state.failedAttempts < MAX_ATTEMPTS) ui.unlockButton.disabled = false;
 }
 
-/** Forget the key and every decrypted detail, and wipe client text from the page. */
-function lock() {
-  state.privateKey = null;
-  state.details.clear();
+/** Run one change. Returns true only if the database saved it. */
+async function saveChange(change) {
+  if (state.busy) return false; // ignore a double click
+  state.busy = true;
+  try {
+    await change();
+    state.changes += 1;
+    showError(ui.syncError, null);
+    return state.signedIn;
+  } catch (error) {
+    onRequestFailed(error, error.code === 'not_found'
+      ? 'That appointment was changed somewhere else. The list will update in a moment.'
+      : 'That change wasn’t confirmed. Check your connection and the list, then try again.');
+    return false;
+  } finally {
+    state.busy = false;
+  }
+}
+
+function onRequestFailed(error, message) {
+  if (!state.signedIn) return; // a late answer after signing out
+  if (!isSignedIn() || error.status === 401) endSession('Your session ended. Please sign in again.', { visible: true });
+  else showError(ui.syncError, message);
+}
+
+/* ---------- sign in / sign out ---------- */
+
+async function onSignIn(event) {
+  event.preventDefault();
+  if (ui.loginButton.disabled) return;
+  const data = new FormData(ui.loginForm);
+  const email = String(data.get('email') ?? '').trim();
+  const password = String(data.get('password') ?? '');
+  if (!email || !password) {
+    showError(ui.loginError, 'Enter your email and password.');
+    return;
+  }
+
+  ui.loginButton.disabled = true;
+  showError(ui.loginError, null);
+  announce('Signing in…');
+  try {
+    await signIn(email, password);
+    await loadBookings({ full: true });
+    state.signedIn = true;
+    ui.loginForm.reset();
+    announce('Signed in.');
+    showView(state.view);
+  } catch (error) {
+    signOut(); // in case the sign-in worked but loading the bookings didn't
+    announce('');
+    showError(ui.loginError, SIGN_IN_ERRORS[error.code] ?? SIGN_IN_ERRORS.other);
+  } finally {
+    ui.loginButton.disabled = false;
+  }
+}
+
+/** Forget the session and every client detail, and wipe client text from the page. */
+function endSession(message, { visible = false } = {}) {
+  signOut();
+  state.signedIn = false;
+  state.bookings = [];
+  state.changes += 1; // a refresh still on its way must not bring the bookings back
   clear(ui.days);
   clear(ui.emptyAction);
   hideUndo();
   ui.dialogText.textContent = ''; // the cancel dialog can hold a client name
   if (ui.dialog.open) ui.dialog.close();
-  announce('Locked. Client details have been cleared from this page.');
+  showError(ui.syncError, null);
+  announce(message);
+  showError(ui.loginError, visible ? message : null);
   render();
-  byId('unlock-passcode').focus();
+  byId('login-email').focus();
 }
 
 /* ---------- confirm dialog ---------- */
@@ -529,19 +554,15 @@ async function onDialogClose() {
   if (ui.dialog.returnValue !== 'confirm' || !action) return;
 
   if (action.type === 'cancel') {
-    cancelBooking(action.id); // deletes the record, so it can't keep "Next up" or count as expected money
-    state.details.delete(action.id);
+    const saved = await saveChange(async () => {
+      await cancelBooking(action.id);
+      // Out of the list, so it can't keep "Next up" or count as expected money.
+      state.bookings = state.bookings.filter((booking) => booking.id !== action.id);
+    });
+    if (!saved) return;
     announce('Appointment cancelled.');
-    await renderView();
+    renderView();
     document.getElementById(`filter-${state.filter}`)?.focus();
-  } else if (action.type === 'reset') {
-    resetAll();
-    state.owner = null;
-    state.privateKey = null;
-    state.details.clear();
-    announce('All booking data on this device was erased.');
-    render();
-    byId('setup-passcode').focus();
   }
 }
 
@@ -553,29 +574,24 @@ function onClick(event) {
   if (!trigger) return;
   const { action, id } = trigger.dataset;
 
-  if (action === 'lock') {
-    lock();
+  if (action === 'sign-out') {
+    endSession('Signed out. Client details have been cleared from this page.');
   } else if (action === 'toggle-served') {
     toggleServed(id);
   } else if (action === 'set-filter') {
-    setFilter(trigger.dataset.filter).then(() => document.getElementById(`filter-${state.filter}`)?.focus());
+    setFilter(trigger.dataset.filter);
+    document.getElementById(`filter-${state.filter}`)?.focus();
   } else if (action === 'review-past') {
     // A link to #appointments: set the filter first, then the hash change opens the view.
     state.filter = 'past';
-  } else if (action === 'reset') {
-    askToConfirm({ type: 'reset' }, {
-      title: 'Erase all data?',
-      text: 'This deletes every booking and your passcode on this device. It can’t be undone.',
-      confirmLabel: 'Erase everything', keepLabel: 'Go back',
-    });
   } else if (action === 'cancel') {
-    const booking = getBookings().find((item) => item.id === id);
+    const booking = state.bookings.find((item) => item.id === id);
     if (!booking) return;
-    const name = state.details.get(id)?.name ?? 'this client';
+    const name = customerName(booking);
     const service = serviceById(booking.serviceId)?.name ?? 'Appointment';
     askToConfirm({ type: 'cancel', id }, {
       title: 'Cancel this appointment?',
-      text: `${service} for ${name} on ${formatDate(booking.date)} at ${formatTime(booking.start)}. The booking and the client’s details will be deleted.`,
+      text: `${service} for ${name} on ${formatDate(booking.date)} at ${formatTime(booking.start)}. The time opens up for other clients. The client isn’t notified automatically, so let them know.`,
       confirmLabel: 'Cancel appointment', keepLabel: 'Keep appointment',
     });
   }
@@ -588,36 +604,28 @@ function onChange(event) {
 
 async function init() {
   try {
-    state.config = await loadConfig();
-  } catch {
-    announce('Sorry, the dashboard couldn’t load its settings. Please refresh.');
+    state.config = await loadConfig({ includeInactive: true });
+  } catch (error) {
+    showError(ui.syncError, error.code === 'not_configured' ? SIGN_IN_ERRORS.not_configured : 'Sorry, the dashboard couldn’t load its settings. Please refresh.');
     return;
   }
   applyBusinessName(state.config.business.name);
 
-  ui.setupForm.addEventListener('submit', onSetup);
-  ui.unlockForm.addEventListener('submit', onUnlock);
+  ui.loginForm.addEventListener('submit', onSignIn);
   ui.appointmentsView.addEventListener('change', onChange);
-  document.body.addEventListener('click', onClick); // Lock and the nav live in the header, outside main
+  document.body.addEventListener('click', onClick); // Sign out and the nav live in the header, outside main
   ui.dialog.addEventListener('close', onDialogClose);
   window.addEventListener('hashchange', () => showView(viewFromHash()));
 
-  // A booking made in another tab (e.g. via "Book appointment") shows up here without a refresh.
-  onExternalChange(() => {
-    state.owner = getOwner();
-    if (!state.owner) {
-      state.privateKey = null;
-      state.details.clear();
-    }
-    render();
-  });
-  setInterval(() => { if (state.privateKey) renderView(); }, REFRESH_MS);
+  // Bookings made by customers show up here without a page refresh.
+  setInterval(refresh, REFRESH_MS);
+  document.addEventListener('visibilitychange', refresh);
 
   // The chart is drawn at its on-screen width (see drawChart), so redraw it when the
   // window size changes. requestAnimationFrame keeps this to at most one redraw per frame.
   let resizeQueued = false;
   window.addEventListener('resize', () => {
-    if (resizeQueued || state.view !== 'revenue' || !state.privateKey) return;
+    if (resizeQueued || state.view !== 'revenue' || !state.signedIn) return;
     resizeQueued = true;
     requestAnimationFrame(() => { resizeQueued = false; renderView(); });
   });

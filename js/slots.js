@@ -29,6 +29,25 @@ export function parseISODate(text) {
   return date.getMonth() === m - 1 && date.getDate() === d ? date : null;
 }
 
+let shopTimeZone; // set once by config.js; undefined = the visitor's own time zone
+
+export function setShopTimeZone(timeZone) {
+  shopTimeZone = timeZone;
+}
+
+/**
+ * "Now" on the shop's wall clock: a Date whose getHours(), getDate()... read what a clock in
+ * the shop shows. A customer booking from another time zone must still see the shop's today.
+ */
+export function shopNow(moment = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: shopTimeZone, hourCycle: 'h23',
+    year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(moment);
+  const get = (type) => Number(parts.find((part) => part.type === type).value);
+  return new Date(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+}
+
 export function addDays(date, days) {
   const copy = new Date(date);
   copy.setDate(copy.getDate() + days);
@@ -42,7 +61,7 @@ export function hoursFor(business, date) {
 }
 
 /** First and last bookable dates as ISO strings. */
-export function bookingWindow(business, now = new Date()) {
+export function bookingWindow(business, now = shopNow()) {
   return {
     min: toISODate(now),
     max: toISODate(addDays(now, business.bookingWindowDays)),
@@ -58,7 +77,7 @@ export function overlaps(a, b) {
  * Every open start time for one service on one date.
  * @returns {{start:number,end:number}[]}
  */
-export function generateSlots({ business, service, dateISO, bookings, now = new Date() }) {
+export function generateSlots({ business, service, dateISO, bookings, now = shopNow() }) {
   const date = parseISODate(dateISO);
   if (!date || !service) return [];
 
@@ -89,7 +108,7 @@ export function generateSlots({ business, service, dateISO, bookings, now = new 
  * at least one open time for this service, or null if there is none.
  * Used to help a customer who picked a closed or fully booked day.
  */
-export function findNextOpenDate({ business, service, fromISO, bookings, now = new Date() }) {
+export function findNextOpenDate({ business, service, fromISO, bookings, now = shopNow() }) {
   const start = parseISODate(fromISO);
   if (!start || !service) return null;
   const { max } = bookingWindow(business, now);
@@ -108,9 +127,9 @@ export function findNextOpenDate({ business, service, fromISO, bookings, now = n
  * "Upcoming" or get the "Next up" label (that was the bug in the professor's screenshot).
  * We compare with the END time, not the start, so a client who is in the chair right now
  * still counts until the barber marks them served or their slot is over.
- * Cancelled bookings are deleted from storage, so they can never be active.
+ * Cancelled bookings are never loaded (see js/store.js), so they can never be active.
  */
-export function isActiveBooking(booking, now = new Date()) {
+export function isActiveBooking(booking, now = shopNow()) {
   if (booking.servedAt) return false;
   const today = toISODate(now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://your-project.supabase.co; form-action 'self'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Northside Studio: haircuts, beard trims and color, by appointment. Browse the lookbook and book online.">
   <title>Northside Studio | Haircuts &amp; color, by appointment</title>
@@ -67,7 +67,7 @@
         <h2 id="studio-title" class="studio__title">The studio</h2>
         <p id="hours-today" class="studio__today"></p>
         <dl class="hours hours--page" data-hours></dl>
-        <p class="studio__note">Times are shown in your local time. Photos are stock images until the studio's own are added.</p>
+        <p class="studio__note">Times are the studio’s local time. Photos are stock images until the studio's own are added.</p>
       </section>
       <section id="services" class="studio__menu" aria-labelledby="services-title">
         <h2 id="services-title" class="studio__label">The full menu</h2>
@@ -79,7 +79,7 @@
   </main>
 
   <footer class="site-footer">
-    <p class="site-footer__note">Class demo: bookings stay in this browser, and contact details are encrypted.</p>
+    <p class="site-footer__note">Your contact details are only visible to the studio’s staff.</p>
     <p class="site-footer__links"><a class="site-footer__link" href="book.html">Book</a> <a class="site-footer__link" href="owner.html">Owner access</a></p>
   </footer>
 </body>

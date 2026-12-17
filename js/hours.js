@@ -1,17 +1,17 @@
 /**
- * hours.js: opening hours, read from business.json (the same data the booking rules use).
+ * hours.js: opening hours, read from the shop settings (the same data the booking rules use).
  * Shared by the Home page and the Booking page, so both always show the same hours.
  */
 'use strict';
 
 import { el, clear } from './dom.js';
-import { formatTime, hoursFor, toMinutes } from './slots.js';
+import { formatTime, hoursFor, shopNow, toMinutes } from './slots.js';
 
 const DAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const DAY_LABELS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
 
 /** "Open today · 9:00 AM – 5:00 PM" or "Closed today". */
-export function todayText(business, now = new Date()) {
+export function todayText(business, now = shopNow()) {
   const today = hoursFor(business, now); // [open, close] in minutes, or null when closed
   return today ? `Open today · ${formatTime(today[0])} – ${formatTime(today[1])}` : 'Closed today';
 }
