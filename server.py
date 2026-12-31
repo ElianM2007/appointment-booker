@@ -14,7 +14,7 @@ What it does, in order:
 
 Security choices:
   - Only the public app files are served (an allowlist below). Everything else, such as
-    .git, docs, CLAUDE.md, server.py or the sm_da database, gets a 404.
+    .git, docs, supabase, server.py or the sm_da database, gets a 404.
   - No directory listings, ever. "/" serves index.html.
   - Only GET and HEAD are allowed.
   - The page's own Content-Security-Policy (the <meta> tag in index.html) is also sent as

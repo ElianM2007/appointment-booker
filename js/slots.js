@@ -124,7 +124,7 @@ export function findNextOpenDate({ business, service, fromISO, bookings, now = s
  * Active = NOT marked as served AND its end time hasn't passed yet.
  *
  * Why both rules: a served booking is finished work, so it must not appear under
- * "Upcoming" or get the "Next up" label (that was the bug in the professor's screenshot).
+ * "Upcoming" or get the "Next up" label (an early version had exactly that bug).
  * We compare with the END time, not the start, so a client who is in the chair right now
  * still counts until the barber marks them served or their slot is over.
  * Cancelled bookings are never loaded (see js/store.js), so they can never be active.

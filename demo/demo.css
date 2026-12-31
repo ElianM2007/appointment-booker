@@ -1,0 +1,15 @@
+/* Demo build only (added by build_demo.py): the banner that says this is sample data. */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-on-ink-accent);
+  color: var(--color-ink-surface);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+.demo-banner__text { margin: 0; font-weight: 600; }
+.demo-banner .button { color: var(--color-ink-surface); }

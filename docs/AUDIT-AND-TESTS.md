@@ -1,9 +1,9 @@
 # Audit and test log: Northside Studio redesign
 
-> **Note (2026-12-17):** this log describes the course version (localStorage + Web Crypto, commit
-> `e91e275`). The Supabase version replaces that storage; its access rules are in `supabase/migrations/`.
+> **Note (2026-12-17):** this log describes the course version (localStorage + Web Crypto, git tag
+> `course-version`). The Supabase version replaces that storage; its access rules are in `supabase/migrations/`.
 
-Date: 2026-11-27. Browser: Chromium (Claude desktop app browser pane).
+Date: 2026-11-27. Browser: Chromium.
 Served with a local static server on test-only origins (`http://127.0.0.1:8765`, and
 `:8766` for the failure test), so test bookings never touched anyone's real saved data.
 Test owner passcode on the test origin: `northside-test`. All test data was erased afterwards.
@@ -158,7 +158,7 @@ Checks actually run:
 | Python fallback | `PATH` without `py.exe` | Used `python` |
 | No Python | `PATH` with neither | Install message, window waits for a key, exit code 1 |
 | Port busy | Ran `start.cmd` while the server was already up | Clear message, "No browser tabs were opened", exit code 2, window waits |
-| Allowlist / no listings | `curl` | App files 200 with correct types; `/css/`, `/js/`, `/data/` (directories), `/sm_da/alldb.db`, `/.git/config`, `/server.py`, `/start.cmd`, docs, README, CLAUDE.md all 404; raw `..` and encoded traversal 404; POST 405 |
+| Allowlist / no listings | `curl` | App files 200 with correct types; `/css/`, `/js/`, `/data/` (directories), `/sm_da/alldb.db`, `/.git/config`, `/server.py`, `/start.cmd`, docs, README all 404; raw `..` and encoded traversal 404; POST 405 |
 | Headers | `curl -I` | CSP (copied from the page's meta tag) + `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `text/javascript` for modules |
 | Booking → owner | Two tabs on 127.0.0.1:8000 (built-in browser): owner setup + Lock, booked Haircut Tue Dec 1 10:00 in the client tab, unlocked in the owner tab | Booking in the agenda and as next appointment **without refreshing** the owner tab |
 | Live update | Owner unlocked, second booking in the client tab | Owner agenda and totals updated without a refresh |
